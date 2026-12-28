@@ -13,42 +13,30 @@
 </script>
 <style>
 :root{
-  --bg-base:#e6ebf8;
-  --aurora:
-    radial-gradient(62% 44% at 10% -2%, rgba(116,168,255,.58), rgba(116,168,255,0) 70%),
-    radial-gradient(56% 40% at 96% 10%, rgba(214,160,255,.52), rgba(214,160,255,0) 70%),
-    radial-gradient(72% 52% at 50% 108%, rgba(255,166,203,.48), rgba(255,166,203,0) 70%),
-    radial-gradient(46% 34% at 88% 76%, rgba(134,218,255,.42), rgba(134,218,255,0) 70%),
-    linear-gradient(180deg,#eef1fb 0%,#e2e9f7 55%,#e9e4f6 100%);
-  --ink:#1b1c2a; --muted:#4c4e68;
-  --accent:#007aff; --tint:rgba(0,122,255,.13); --tint-ink:#0052b4; --tint-line:rgba(0,122,255,.26);
-  --glass:rgba(255,255,255,.5); --glass-strong:rgba(255,255,255,.74); --glass-soft:rgba(255,255,255,.34);
-  --stroke:rgba(255,255,255,.72); --hairline:rgba(88,98,150,.17);
-  --shadow:0 12px 36px rgba(72,84,160,.17), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(255,255,255,.3);
-  --shadow-sm:0 4px 16px rgba(72,84,160,.13), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.25);
-  --btn-a:rgba(72,160,255,.9); --btn-b:rgba(0,108,238,.9);
-  --btn-shadow:0 10px 26px rgba(0,110,240,.38), inset 0 1px 0 rgba(255,255,255,.55), inset 0 -1px 0 rgba(0,60,140,.25);
+  --bg-base:#f2f2f7;
+  --ink:#1c1c1e; --muted:#5a5a5e;
+  --accent:#007aff; --tint:rgba(0,122,255,.12); --tint-ink:#0052b4; --tint-line:rgba(0,122,255,.28);
+  --glass:rgba(255,255,255,.72); --glass-strong:rgba(255,255,255,.92); --glass-soft:rgba(255,255,255,.55);
+  --stroke:rgba(255,255,255,.9); --hairline:rgba(60,60,67,.16);
+  --shadow:0 10px 32px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.04);
+  --shadow-sm:0 3px 14px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.03);
+  --btn:#007aff;
+  --btn-shadow:0 8px 22px rgba(0,122,255,.3), inset 0 1px 0 rgba(255,255,255,.35);
   --warn-bg:rgba(255,170,0,.2); --warn-ink:#855000; --warn-line:rgba(255,159,10,.35);
   --err-bg:rgba(255,59,48,.15); --err-ink:#c2180c; --err-line:rgba(255,59,48,.3);
   --blur:blur(22px) saturate(185%);
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg-base:#0a0d1d;
-    --aurora:
-      radial-gradient(62% 44% at 10% -2%, rgba(38,92,220,.5), rgba(38,92,220,0) 70%),
-      radial-gradient(56% 40% at 96% 10%, rgba(124,58,205,.46), rgba(124,58,205,0) 70%),
-      radial-gradient(72% 52% at 50% 108%, rgba(196,60,130,.38), rgba(196,60,130,0) 70%),
-      radial-gradient(46% 34% at 88% 76%, rgba(24,130,190,.36), rgba(24,130,190,0) 70%),
-      linear-gradient(180deg,#0d1126 0%,#0a0d1d 55%,#130f28 100%);
-    --ink:#f3f5ff; --muted:#c4c8e0;
-    --accent:#0a84ff; --tint:rgba(10,132,255,.26); --tint-ink:#9cc9ff; --tint-line:rgba(10,132,255,.45);
-    --glass:rgba(40,44,70,.52); --glass-strong:rgba(58,63,94,.68); --glass-soft:rgba(40,44,70,.4);
-    --stroke:rgba(255,255,255,.24); --hairline:rgba(255,255,255,.13);
-    --shadow:0 14px 38px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.24), inset 0 -1px 0 rgba(255,255,255,.07);
-    --shadow-sm:0 5px 18px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.2), inset 0 -1px 0 rgba(255,255,255,.05);
-    --btn-a:rgba(38,140,255,.92); --btn-b:rgba(0,96,224,.92);
-    --btn-shadow:0 10px 28px rgba(0,90,220,.45), inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,40,110,.35);
+    --bg-base:#000000;
+    --ink:#ffffff; --muted:#aeaeb2;
+    --accent:#0a84ff; --tint:rgba(10,132,255,.24); --tint-ink:#9cc9ff; --tint-line:rgba(10,132,255,.45);
+    --glass:rgba(28,28,30,.72); --glass-strong:rgba(44,44,46,.88); --glass-soft:rgba(28,28,30,.55);
+    --stroke:rgba(255,255,255,.16); --hairline:rgba(255,255,255,.12);
+    --shadow:0 12px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
+    --shadow-sm:0 4px 16px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.03);
+    --btn:#0a84ff;
+    --btn-shadow:0 8px 22px rgba(10,132,255,.34), inset 0 1px 0 rgba(255,255,255,.32);
     --warn-bg:rgba(255,159,10,.22); --warn-ink:#ffd08a; --warn-line:rgba(255,159,10,.4);
     --err-bg:rgba(255,69,58,.22); --err-ink:#ffb6ae; --err-line:rgba(255,69,58,.42);
   }
@@ -57,7 +45,7 @@
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   :root{--glass:rgba(255,255,255,.9);--glass-strong:rgba(255,255,255,.96);--glass-soft:rgba(255,255,255,.84)}
   @media (prefers-color-scheme: dark){
-    :root{--glass:rgba(34,38,62,.94);--glass-strong:rgba(48,52,80,.97);--glass-soft:rgba(34,38,62,.9)}
+    :root{--glass:rgba(28,28,30,.96);--glass-strong:rgba(44,44,46,.98);--glass-soft:rgba(28,28,30,.92)}
   }
 }
 *{box-sizing:border-box}
@@ -65,7 +53,6 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg-base);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--aurora)}
 ::selection{background:var(--tint)}
 main{position:relative;max-width:720px;margin:0 auto;padding:22px 16px 44px}
 h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
@@ -91,7 +78,7 @@ h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
   background:var(--glass-strong);border:1px solid var(--stroke);box-shadow:var(--shadow-sm);
   color:var(--tint-ink);display:flex;align-items:center;justify-content:center;
   font-weight:700;font-size:15px}
-.step.done .num{background:linear-gradient(180deg,var(--btn-a),var(--btn-b));
+.step.done .num{background:var(--btn);
   border-color:rgba(255,255,255,.45);color:#fff;box-shadow:var(--btn-shadow)}
 .step h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
 label.file{display:flex;align-items:center;justify-content:center;gap:8px;
@@ -106,7 +93,7 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidde
 input[type=url],input[type=search],textarea{width:100%;border:1px solid var(--stroke);border-radius:16px;
   background:var(--glass-soft);color:var(--ink);font-size:15px;padding:12px 14px;min-height:50px;
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 6px rgba(70,80,140,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 6px rgba(0,0,0,.06);
   outline:none;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
 input[type=url]:focus,input[type=search]:focus,textarea:focus{
@@ -115,7 +102,7 @@ input[type=url]:focus,input[type=search]:focus,textarea:focus{
 textarea{min-height:96px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;resize:vertical}
 button{border:1px solid rgba(255,255,255,.45);border-radius:999px;min-height:52px;
   padding:12px 18px;font-size:15.5px;font-weight:600;letter-spacing:.01em;cursor:pointer;width:100%;
-  background:linear-gradient(180deg,var(--btn-a),var(--btn-b));color:#fff;
+  background:var(--btn);color:#fff;
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--btn-shadow);
   transition:transform .15s ease,opacity .15s ease,filter .15s ease}
 button:active{transform:scale(.98)}
@@ -130,7 +117,7 @@ button.small{min-height:42px;padding:8px 16px;font-size:14px;width:auto}
 .tabs{display:flex;gap:4px;margin-bottom:14px;padding:4px;border-radius:999px;
   background:var(--glass-soft);border:1px solid var(--stroke);
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 8px rgba(70,80,140,.1)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 8px rgba(0,0,0,.07)}
 .tabs button{flex:1;width:auto;background:transparent;border-color:transparent;box-shadow:none;
   color:var(--muted);min-height:42px;padding:8px 10px;font-size:14.5px;font-weight:600}
 .tabs button.on{background:var(--glass-strong);border-color:var(--stroke);color:var(--ink);
@@ -145,10 +132,10 @@ button.small{min-height:42px;padding:8px 16px;font-size:14px;width:auto}
 .status.err{background:var(--err-bg);border-color:var(--err-line);color:var(--err-ink)}
 .progress{height:10px;border-radius:99px;background:var(--glass-soft);
   border:1px solid var(--hairline);overflow:hidden;display:none;margin-top:14px;
-  box-shadow:inset 0 1px 3px rgba(70,80,140,.15)}
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.1)}
 .progress.show{display:block}
 .progress i{display:block;height:100%;width:0;border-radius:99px;
-  background:linear-gradient(180deg,var(--btn-a),var(--btn-b));
+  background:var(--btn);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.55);transition:width .25s}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--hairline);vertical-align:top}
@@ -174,7 +161,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   border-radius:50%;background:var(--glass-strong);border:1px solid var(--stroke);
   box-shadow:var(--shadow-sm);position:relative;cursor:pointer;
   transition:background .15s ease,border-color .15s ease}
-.pick input:checked{background:linear-gradient(180deg,var(--btn-a),var(--btn-b));
+.pick input:checked{background:var(--btn);
   border-color:rgba(255,255,255,.5);box-shadow:var(--btn-shadow)}
 .pick input:checked::after{content:"";position:absolute;left:8px;top:5px;width:7px;height:12px;
   border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
@@ -182,7 +169,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 .regionTabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .regionTabs button{flex:1 1 28%;width:auto;min-height:42px;padding:8px 6px;font-size:14px;
   background:var(--glass-soft);border-color:var(--stroke);color:var(--muted);box-shadow:var(--shadow-sm)}
-.regionTabs button.on{background:linear-gradient(180deg,var(--btn-a),var(--btn-b));
+.regionTabs button.on{background:var(--btn);
   border-color:rgba(255,255,255,.45);color:#fff;box-shadow:var(--btn-shadow)}
 .pickCount{font-size:14px;font-weight:600;line-height:1.6;margin-top:12px;border-radius:16px;
   padding:11px 14px;background:var(--tint);border:1px solid var(--tint-line);
