@@ -244,13 +244,30 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
   </section>
 
 
+  <section class="step" id="stepKeep">
+    <div class="step-head"><span class="num">＋</span><h2>保留节点（可选）</h2></div>
+    <p class="note">上传旧的家宽配置，勾选想保留的节点（最多 6 条）。保留节点额外排在前面，不占新筛 6 条名额。不保留可跳过。</p>
+    <label class="file" for="keepFile">选择旧配置文件（.yml / .yaml）</label>
+    <input type="file" id="keepFile" accept=".yaml,.yml,text/yaml,text/plain">
+    <div class="status" id="keepStatus"></div>
+    <div id="keepPick" hidden>
+      <div class="pickCount" id="keepCount"></div>
+      <div class="pick" id="keepPickList"></div>
+      <div style="height:10px"></div>
+      <div class="row">
+        <button type="button" id="clearKeep" class="ghost small">清空选择</button>
+        <button type="button" id="removeKeep" class="ghost small">移除已上传文件</button>
+      </div>
+    </div>
+  </section>
+
   <section class="step" id="step3">
     <div class="step-head"><span class="num">3</span><h2>生成并下载</h2></div>
     <button type="button" id="generate" disabled>一键生成</button>
     <div class="progress" id="progress"><i></i></div>
     <div class="status" id="genStatus"></div>
     <div id="result" hidden>
-      <h3>家宽名单</h3>
+      <h3 id="homeTitle">家宽名单</h3>
       <div id="homeTable"></div>
       <h3>前置名单</h3>
       <div id="frontList"></div>
@@ -272,7 +289,7 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
       <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15</li>
       <li>机房 IP 硬淘汰</li>
       <li>排序：纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
-      <li>取前 6 条，编号 JP-01~JP-06</li>
+      <li>取前 6 条，编号 JP-01~JP-06；保留节点额外排在前面，不占 6 条名额</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
     <h3>合并标准：</h3>
@@ -303,12 +320,14 @@ var REGION_KEYS = {
 };
 var REGION_CODES = { "日本":"JP", "新加坡":"SG", "香港":"HK", "美国":"US", "台湾":"TW" };
 var FRONT_MAX = 8;
+var KEEP_MAX = 6;
 var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
 
 var state = {
   rows: null, candidates: [], relaxed: false,
   front: [], allProxies: null, selectable: [],
   regionFilter: "全部", searchQuery: "",
+  keepAll: [], keep: [],
   homeNodes: null, yamlText: null, purityCache: {}
 };
 
@@ -570,6 +589,88 @@ $("parseYaml").addEventListener("click", function(){
   applyAirport(text, "粘贴内容解析成功，");
 });
 
+/* ---------- 保留节点（可选） ---------- */
+function renderKeepPick(){
+  $("keepPickList").innerHTML = state.keepAll.map(function(p, i){
+    var sel = state.keep.indexOf(p) !== -1;
+    var sub = p.server ? " · " + p.server : "";
+    return '<label' + (sel ? ' class="sel"' : "") +
+      '><input type="checkbox" class="keepPickBox" value="' + i + '"' +
+      (sel ? " checked" : "") + "><span>" + esc(p.name) + esc(sub) + "</span></label>";
+  }).join("");
+}
+function updateKeepCount(msg, kind){
+  var el = $("keepCount"), n = state.keep.length;
+  if (msg){ el.textContent = msg; el.className = "pickCount " + (kind || "warn"); return; }
+  el.textContent = n
+    ? "已保留 " + n + " 条（最多 " + KEEP_MAX + " 条，不占新筛 6 条名额）：" +
+      state.keep.map(function(p){ return p.name; }).join("、")
+    : "还没勾选保留节点：不勾选就只生成新筛的 6 条。";
+  el.className = "pickCount";
+  $("stepKeep").classList.toggle("done", n > 0);
+}
+$("keepFile").addEventListener("change", function(e){
+  var f = e.target.files[0]; if (!f) return;
+  readFile(f).then(function(text){
+    var doc;
+    try { doc = jsyaml.load(text); }
+    catch (err){
+      setStatus("keepStatus", "旧配置解析失败：" + err.message, "err"); return;
+    }
+    var proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : [];
+    var seen = {};
+    state.keepAll = proxies.filter(function(p){
+      if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
+      if (String(p.type || "").toLowerCase() !== "openvpn") return false;
+      if (seen[p.name]) return false;
+      seen[p.name] = true;
+      return true;
+    });
+    state.keep = [];
+    invalidateResult();
+    if (!state.keepAll.length){
+      $("keepPick").hidden = true;
+      setStatus("keepStatus", "这个文件里没有 OpenVPN 家宽节点，确认上传的是旧的家宽配置文件。", "err");
+      updateKeepCount();
+      return;
+    }
+    $("keepPick").hidden = false;
+    renderKeepPick(); updateKeepCount();
+    setStatus("keepStatus", "已读到 " + state.keepAll.length +
+      " 条家宽节点，勾选要保留的（最多 " + KEEP_MAX + " 条）。", "ok");
+  }).catch(function(err){ setStatus("keepStatus", err.message, "err"); });
+});
+$("keepPickList").addEventListener("change", function(e){
+  var box = e.target;
+  if (!box.classList || !box.classList.contains("keepPickBox")) return;
+  var p = state.keepAll[parseInt(box.value, 10)];
+  if (!p) return;
+  if (box.checked){
+    if (state.keep.length >= KEEP_MAX){
+      box.checked = false;
+      updateKeepCount("最多保留 " + KEEP_MAX + " 条，先取消一条再选。", "warn");
+      return;
+    }
+    if (state.keep.indexOf(p) === -1) state.keep.push(p);
+  } else {
+    state.keep = state.keep.filter(function(x){ return x !== p; });
+  }
+  box.parentNode.classList.toggle("sel", box.checked);
+  invalidateResult(); updateKeepCount();
+});
+$("clearKeep").addEventListener("click", function(){
+  state.keep = []; invalidateResult();
+  renderKeepPick(); updateKeepCount();
+});
+$("removeKeep").addEventListener("click", function(){
+  state.keepAll = []; state.keep = [];
+  $("keepFile").value = "";
+  $("keepPick").hidden = true;
+  $("keepStatus").className = "status";
+  $("stepKeep").classList.remove("done");
+  invalidateResult();
+});
+
 /* ---------- 步骤 3：生成 ---------- */
 function parseOvpn(b64){
   var text = "";
@@ -662,7 +763,7 @@ function buildConfig(homeNodes){
     rules: RULES
   };
 }
-function selfCheck(config, homeNodes){
+function selfCheck(config, homeNodes, keepCount){
   var checks = [], names = {};
   config.proxies.forEach(function(p){
     if (names[p.name]) checks.push({ ok: false, text: "节点重名：" + p.name });
@@ -687,7 +788,10 @@ function selfCheck(config, homeNodes){
     text: "规则 " + config.rules.length + " 条，指向" + (badRule ? "有 " + badRule + " 条对不上" : "全部对得上") });
   checks.push({ ok: state.front.length >= 1 && state.front.length <= FRONT_MAX,
     text: "前置 " + state.front.length + " 条（你勾选的节点，配置里只包含这些）" });
-  checks.push({ ok: homeNodes.length > 0, text: "家宽 " + homeNodes.length + " 条" });
+  checks.push({ ok: homeNodes.length > 0, text: keepCount
+    ? "家宽共 " + homeNodes.length + " 条（保留 " + keepCount + " 条 + 新筛 " +
+      (homeNodes.length - keepCount) + " 条）"
+    : "家宽 " + homeNodes.length + " 条" });
   var noCert = homeNodes.filter(function(n){ return n.type === "openvpn" && !n.ca; });
   checks.push({ ok: noCert.length === 0,
     text: noCert.length ? "有 " + noCert.length + " 条家宽缺证书，清单可能损坏" : "家宽证书齐全" });
@@ -703,7 +807,13 @@ function generate(){
   var btn = $("generate");
   btn.disabled = true; btn.textContent = "生成中…";
   $("result").hidden = true;
-  var cands = state.candidates.slice();
+  var keepServers = {};
+  state.keep.forEach(function(p){
+    if (p.server) keepServers[String(p.server)] = true;
+  });
+  var cands = state.candidates.filter(function(c){
+    return !keepServers[c.IP] && !keepServers[c.HostName];
+  });
   if (!cands.length){
     setStatus("genStatus", "没有可筛的候选节点。换一份新鲜清单，或放宽存活率底线重筛。", "err");
     $("relaxBtn").hidden = false;
@@ -751,10 +861,31 @@ function generate(){
 
     var homeNodes = [];
     var displayRows = [];
+    var usedNames = {};
+    usedNames[TITLE] = true;
+    state.front.forEach(function(p){ usedNames[p.name] = true; });
+    state.keep.forEach(function(p){
+      var node = JSON.parse(JSON.stringify(p));
+      node.type = "openvpn";
+      node["dialer-proxy"] = "前置-日本";
+      if (usedNames[node.name]){
+        node.name = node.name + "-保留";
+        warnings.push("保留节点与前置节点重名，已改名为「" + node.name + "」。");
+      }
+      usedNames[node.name] = true;
+      homeNodes.push(node);
+      displayRows.push({
+        name: node.name, region: "保留", isp: node.server || "",
+        score: "—", tag: "保留", cls: ""
+      });
+    });
+    var keepCount = homeNodes.length;
     chosen.forEach(function(item, i){
       var idx = startIdx + i;
       var num = (idx < 10 ? "0" : "") + idx;
       var node = { name: "JP-" + num + "-" + item.row.HostName, type: "openvpn" };
+      if (usedNames[node.name]) node.name = node.name + "-新";
+      usedNames[node.name] = true;
       var parsed = parseOvpn(item.row.OpenVPN_ConfigData_Base64);
       Object.keys(parsed).forEach(function(k){ node[k] = parsed[k]; });
       node.username = "vpn"; node.password = "vpn";
@@ -769,8 +900,8 @@ function generate(){
         cls: (!item.info.ok || item.info.proxy) ? "flag" : ""
       });
     });
-    if (!homeNodes.length){
-      setStatus("genStatus", "一条家宽都没筛出来（候选全是机房 IP 或清单太薄）。换一份新鲜清单再试。", "err");
+    if (!chosen.length){
+      setStatus("genStatus", "一条新家宽都没筛出来（候选全是机房 IP 或清单太薄）。换一份新鲜清单再试。", "err");
       btn.disabled = false; btn.textContent = "一键生成";
       return;
     }
@@ -778,6 +909,9 @@ function generate(){
     state.homeNodes = homeNodes;
     state.yamlText = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
 
+    $("homeTitle").textContent = keepCount
+      ? "家宽名单（保留 " + keepCount + " 条 + 新筛 " + chosen.length + " 条）"
+      : "家宽名单";
     $("homeTable").innerHTML = "<table><tr><th>节点</th><th>地区</th><th>运营商</th><th>分数</th><th>标记</th></tr>" +
       displayRows.map(function(r){
         return "<tr><td class='name'>" + esc(r.name) + "</td><td>" + esc(r.region) +
@@ -795,7 +929,7 @@ function generate(){
             (!s.info.ok ? "未查" : (s.info.proxy ? "带proxy标记" : "纯净")) + "</li>";
         }).join("") + "</ul>"
       : "";
-    var checks = selfCheck(config, homeNodes);
+    var checks = selfCheck(config, homeNodes, keepCount);
     $("selfCheck").innerHTML = checks.map(function(c){
       return "<li>" + (c.ok ? "✓ " : "✗ ") + esc(c.text) + "</li>";
     }).join("");
