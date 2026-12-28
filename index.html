@@ -102,8 +102,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 <body>
 <main>
   <h1>日本家宽生成器</h1>
-  <p class="intro">手机上三步生成「日本家宽.yml」：放清单、给订阅、一键生成。筛选与合并标准和电脑版 screen.py / build.py 完全一致（存活率底线、纯净优先、关东优先、575 条规则），前置节点由你自己勾选。</p>
-  <p class="privacy"><strong>全部在本机浏览器处理。</strong>清单、订阅链接、生成文件都不会上传到任何服务器，订阅链接只存在本页内存里，刷新即消失。仅有两个直连例外：拉订阅时浏览器直接连你的机场；查纯净度时只把候选节点的 IP 发给 ipquery.io 查询（不带任何凭据）。</p>
 
   <section class="step" id="step1">
     <div class="step-head"><span class="num">1</span><h2>VPN Gate 清单</h2></div>
@@ -121,7 +119,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
     <div id="paneLink">
       <input type="url" id="subUrl" placeholder="粘贴机场订阅链接" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div style="height:10px"></div>
-      <button type="button" id="fetchSub">拉取订阅（自动加 flag=meta）</button>
+      <button type="button" id="fetchSub">拉取订阅</button>
     </div>
     <div id="paneYaml" hidden>
       <label class="file" for="airportFile">选择 airport.yaml 文件</label>
@@ -156,7 +154,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 
   <section class="step" id="step3">
     <div class="step-head"><span class="num">3</span><h2>生成并下载</h2></div>
-    <p class="note">生成时会逐个查候选 IP 的纯净度（机房 IP 硬淘汰），约需十几秒。名单确认无误后再下载，导入 Nextin 测延迟和出口。生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
     <button type="button" id="generate" disabled>一键生成</button>
     <div class="progress" id="progress"><i></i></div>
     <div class="status" id="genStatus"></div>
@@ -448,7 +445,7 @@ $("fetchSub").addEventListener("click", function(){
     setStatus("subStatus", "浏览器直连拉取失败（" + err.message +
       "）。多半是机场不允许跨域，改用右边「上传 / 粘贴 YAML」：在电脑或手机浏览器打开订阅链接（记得加 &flag=meta），把内容存成 airport.yaml 再选进来。", "err");
   }).then(function(){
-    btn.disabled = false; btn.textContent = "拉取订阅（自动加 flag=meta）";
+    btn.disabled = false; btn.textContent = "拉取订阅";
   });
 });
 $("airportFile").addEventListener("change", function(e){
