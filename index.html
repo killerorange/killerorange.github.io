@@ -31,20 +31,15 @@ body{margin:0;background:var(--bg);color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
 main{max-width:720px;margin:0 auto;padding:18px 16px 40px}
-h1{font-size:24px;margin:4px 0 6px;letter-spacing:.01em}
-.lede{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 14px}
-.privacy{background:var(--teal-soft);border:1px solid var(--line);border-radius:14px;
-  padding:12px 14px;font-size:13.5px;line-height:1.7;margin-bottom:16px}
-.privacy b{color:var(--teal)}
+h1{font-size:24px;margin:4px 0 16px;letter-spacing:.01em}
 .step{background:var(--card);border:1px solid var(--line);border-radius:16px;
   padding:16px;margin-bottom:14px}
-.step-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.step-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .num{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--teal);
   color:var(--teal-ink);display:flex;align-items:center;justify-content:center;
   font-weight:700;font-size:15px}
 .step.done .num{background:var(--ok)}
 .step h2{font-size:17px;margin:0}
-.step .hint{color:var(--muted);font-size:13.5px;line-height:1.65;margin:4px 0 12px}
 label.file{display:flex;align-items:center;justify-content:center;gap:8px;
   border:1.5px dashed var(--teal);border-radius:12px;padding:14px 12px;min-height:52px;
   color:var(--teal);font-weight:600;font-size:15px;cursor:pointer;text-align:center;
@@ -94,7 +89,6 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 .pickCount{font-size:14px;font-weight:600;line-height:1.6;margin-top:12px;border-radius:10px;padding:10px 12px;background:var(--teal-soft);color:var(--teal);word-break:break-all}
 .pickCount.warn{background:var(--warn-bg);color:var(--warn-ink)}
 .pickCount.err{background:var(--err-bg);color:var(--err-ink)}
-.foot{color:var(--muted);font-size:12.5px;line-height:1.7;margin-top:18px}
 code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 @media (max-width:430px){ th:nth-child(3),td:nth-child(3){display:none} }
 </style>
@@ -102,12 +96,9 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 <body>
 <main>
   <h1>日本家宽生成器</h1>
-  <p class="lede">手机上三步生成「日本家宽.yml」：放清单、给订阅、一键生成。筛选与合并标准和电脑版 screen.py / build.py 完全一致（存活率底线、纯净优先、关东优先、575 条规则），前置节点由你自己勾选。</p>
-  <div class="privacy"><b>全部在本机浏览器处理。</b>清单、订阅链接、生成文件都不会上传到任何服务器，订阅链接只存在本页内存里，刷新即消失。仅有两个直连例外：拉订阅时浏览器直接连你的机场；查纯净度时只把候选节点的 IP 发给 ipquery.io 查询（不带任何凭据）。</div>
 
   <section class="step" id="step1">
     <div class="step-head"><span class="num">1</span><h2>VPN Gate 清单</h2></div>
-    <p class="hint">在 vpngate.net 下载 CSV List 后选进来（<code>list.csv</code>，改名成 .txt 也认）。</p>
     <label class="file" for="listFile">选择清单文件</label>
     <input type="file" id="listFile" accept=".csv,.txt,text/csv,text/plain">
     <div class="status" id="listStatus"></div>
@@ -115,7 +106,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 
   <section class="step" id="step2">
     <div class="step-head"><span class="num">2</span><h2>机场订阅</h2></div>
-    <p class="hint">二选一。解析成功后从全部节点里自己勾选前置（选 1~8 条，建议选日本节点、延迟最低）。不会默认勾选任何节点，全部由你自己选择。</p>
     <div class="tabs">
       <button type="button" id="tabLink" class="on">粘贴订阅链接</button>
       <button type="button" id="tabYaml">上传 / 粘贴 YAML</button>
@@ -124,7 +114,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
       <input type="url" id="subUrl" placeholder="粘贴机场订阅链接" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div style="height:10px"></div>
       <button type="button" id="fetchSub">拉取订阅（自动加 flag=meta）</button>
-      <p class="hint" style="margin-top:10px">链接只在本页内存使用。若机场不允许浏览器跨域拉取，这里会报错，改用右边「上传 / 粘贴 YAML」即可。</p>
     </div>
     <div id="paneYaml" hidden>
       <label class="file" for="airportFile">选择 airport.yaml 文件</label>
@@ -137,7 +126,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
     <div class="status" id="subStatus"></div>
     <div id="frontPick" hidden>
       <h3>选择前置节点</h3>
-      <p class="hint" style="margin-bottom:0">勾选 1~8 条当前置，生成的配置只包含你选中的节点。初始不勾选任何节点，请自己勾选；没选时不能生成。</p>
       <input type="search" id="frontSearch" placeholder="搜索节点名，如 AWS、东京、01" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
       <div class="regionTabs" id="regionTabs">
         <button type="button" data-region="全部" class="on">全部</button>
@@ -159,7 +147,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 
   <section class="step" id="step3">
     <div class="step-head"><span class="num">3</span><h2>生成并下载</h2></div>
-    <p class="hint">生成时会逐个查候选 IP 的纯净度（机房 IP 硬淘汰），约需十几秒。名单确认无误后再下载，导入 Nextin 测延迟和出口。生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
     <button type="button" id="generate" disabled>一键生成</button>
     <div class="progress" id="progress"><i></i></div>
     <div class="status" id="genStatus"></div>
@@ -173,13 +160,10 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
       <ul class="plain" id="selfCheck"></ul>
       <div style="height:8px"></div>
       <button type="button" id="download">下载 日本家宽.yml</button>
-      <p class="hint" style="margin-top:10px">生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
     </div>
     <div style="height:10px"></div>
     <button type="button" id="relaxBtn" class="ghost" hidden>达标节点太少：放宽存活率底线重筛</button>
   </section>
-
-  <p class="foot">筛选标准：日本、排除 public-vpn 与 Academic 中继、同 IP 去重；分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；机房 IP 硬淘汰，纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数优先。网页版纯净度数据源为 ipquery.io（电脑版用 ip-api），结果可能略有出入，导入后以 Nextin 实测延迟和出口纯净度为准。</p>
 </main>
 
 <script>
