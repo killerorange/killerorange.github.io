@@ -282,7 +282,7 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
       <li>家宽全挂时直接拒绝连接，不回落机房 IP</li>
       <li>575 条分流规则，国内直连、国外走家宽</li>
       <li>DNS 分流防泄漏</li>
-      <li>健康检查：懒检查、600 秒间隔</li>
+      <li>健康检查：懒检查、600 秒间隔、超时 10 秒</li>
     </ul>
   </div>
 </main>
@@ -631,7 +631,7 @@ function checkPurityAll(ips, onProgress){
 function health(name, members, type, interval){
   var g = { name: name, type: type || "url-test", proxies: members,
     url: "http://www.gstatic.com/generate_204",
-    interval: interval || 600, lazy: true };
+    interval: interval || 600, lazy: true, timeout: 10000 };
   if (g.type === "url-test") g.tolerance = 150;
   return g;
 }
