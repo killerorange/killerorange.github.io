@@ -115,7 +115,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 
   <section class="step" id="step2">
     <div class="step-head"><span class="num">2</span><h2>机场订阅</h2></div>
-    <p class="hint">二选一。解析成功后从全部节点里自己勾选前置（选 1~8 条，建议选日本节点、延迟最低）。默认预选「AWS日本」，没有则预选日本 / JP 前 4 条，都可以任意改选。</p>
+    <p class="hint">二选一。解析成功后从全部节点里自己勾选前置（选 1~8 条，建议选日本节点、延迟最低）。不会默认勾选任何节点，全部由你自己选择。</p>
     <div class="tabs">
       <button type="button" id="tabLink" class="on">粘贴订阅链接</button>
       <button type="button" id="tabYaml">上传 / 粘贴 YAML</button>
@@ -137,7 +137,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
     <div class="status" id="subStatus"></div>
     <div id="frontPick" hidden>
       <h3>选择前置节点</h3>
-      <p class="hint" style="margin-bottom:0">勾选 1~8 条当前置，生成的配置只包含你选中的节点。已预选的可以直接用，也可以取消后换别的。</p>
+      <p class="hint" style="margin-bottom:0">勾选 1~8 条当前置，生成的配置只包含你选中的节点。初始不勾选任何节点，请自己勾选；没选时不能生成。</p>
       <input type="search" id="frontSearch" placeholder="搜索节点名，如 AWS、东京、01" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
       <div class="regionTabs" id="regionTabs">
         <button type="button" data-region="全部" class="on">全部</button>
@@ -151,7 +151,6 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
       <div class="pick" id="frontPickList"></div>
       <div style="height:10px"></div>
       <div class="row">
-        <button type="button" id="resetPick" class="ghost small">恢复默认预选</button>
         <button type="button" id="clearPick" class="ghost small">清空选择</button>
       </div>
     </div>
@@ -352,18 +351,12 @@ function applyAirport(text, sourceLabel){
       " 条节点，但全是剩余流量 / 到期 / 官网这类信息节点，没有可勾选的前置。确认订阅没过期、格式是 flag=meta。", "err");
     refreshGenerate(); return;
   }
-  state.front = defaultFront();
+  state.front = [];
   $("frontPick").hidden = false;
   renderFrontPick(); updateFrontCount();
-  if (state.front.length){
-    setStatus("subStatus", sourceLabel + "共 " + proxies.length + " 条节点，可选 " +
-      state.selectable.length + " 条（信息节点已排除）。已预选 " + state.front.length +
-      " 条前置，在下面可任意改选（1~" + FRONT_MAX + " 条）。", "ok");
-  } else {
-    setStatus("subStatus", sourceLabel + "共 " + proxies.length + " 条节点，可选 " +
-      state.selectable.length + " 条，但没找到「AWS日本」或日本 / JP 节点预选。" +
-      "请在下面自己勾选 1~" + FRONT_MAX + " 条前置（建议日本节点）。", "warn");
-  }
+  setStatus("subStatus", sourceLabel + "共 " + proxies.length + " 条节点，可选 " +
+    state.selectable.length + " 条（信息节点已排除）。没有默认勾选，请在下面自己勾选 1~" +
+    FRONT_MAX + " 条前置（建议日本节点），没选不能生成。", "ok");
   refreshGenerate();
 }
 function isSelectable(p){
@@ -376,11 +369,6 @@ function regionMatch(name, region){
   var lower = name.toLowerCase();
   if (REGION_KEYS[region].some(function(k){ return lower.indexOf(k) !== -1; })) return true;
   return new RegExp("(^|[^A-Za-z])" + REGION_CODES[region] + "([^A-Za-z]|$)").test(name);
-}
-function defaultFront(){
-  var aws = state.selectable.filter(function(p){ return /AWS\s*日本/i.test(p.name); });
-  if (aws.length) return aws.slice(0, FRONT_MAX);
-  return state.selectable.filter(function(p){ return regionMatch(p.name, "日本"); }).slice(0, 4);
 }
 function renderFrontPick(){
   var q = state.searchQuery.trim().toLowerCase();
@@ -442,10 +430,6 @@ $("regionTabs").addEventListener("click", function(e){
 });
 $("clearPick").addEventListener("click", function(){
   state.front = []; invalidateResult();
-  renderFrontPick(); updateFrontCount(); refreshGenerate();
-});
-$("resetPick").addEventListener("click", function(){
-  state.front = defaultFront(); invalidateResult();
   renderFrontPick(); updateFrontCount(); refreshGenerate();
 });
 $("fetchSub").addEventListener("click", function(){
