@@ -79,7 +79,6 @@ th{color:var(--muted);font-weight:600;white-space:nowrap}
 td.name{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
 .tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--teal-soft);color:var(--teal);white-space:nowrap}
 .tag.flag{background:var(--warn-bg);color:var(--warn-ink)}
-.tag.keep{background:var(--chip);color:var(--muted)}
 h3{font-size:15px;margin:18px 0 4px}
 ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:var(--muted)}
 .pick{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-top:10px}
@@ -94,7 +93,7 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
 <body>
 <main>
   <h1>日本家宽生成器</h1>
-  <p class="lede">手机上四步生成（第三步可选）「日本家宽.yml」：放清单、给订阅、一键生成。筛选与合并标准和电脑版 screen.py / build.py 完全一致（存活率底线、纯净优先、关东优先、AWS 日本前置、575 条规则）。</p>
+  <p class="lede">手机上三步生成「日本家宽.yml」：放清单、给订阅、一键生成。筛选与合并标准和电脑版 screen.py / build.py 完全一致（存活率底线、纯净优先、关东优先、AWS 日本前置、575 条规则）。</p>
   <div class="privacy"><b>全部在本机浏览器处理。</b>清单、订阅链接、生成文件都不会上传到任何服务器，订阅链接只存在本页内存里，刷新即消失。仅有两个直连例外：拉订阅时浏览器直接连你的机场；查纯净度时只把候选节点的 IP 发给 ipquery.io 查询（不带任何凭据）。</div>
 
   <section class="step" id="step1">
@@ -136,18 +135,9 @@ code{background:var(--chip);border-radius:6px;padding:1px 6px;font-size:12.5px}
     </div>
   </section>
 
-  <section class="step" id="step3">
-    <div class="step-head"><span class="num">3</span><h2>保留名单（可选）</h2></div>
-    <p class="hint">有 <code>keep_nodes.json</code>（JP-00-99%、JP-01 那类）就选进来，会拼在最前面，新筛 5 条、编号 JP-02 起。不选则纯筛 6 条、编号 JP-01 起。</p>
-    <label class="file" for="keepFile">选择 keep_nodes.json</label>
-    <input type="file" id="keepFile" accept=".json,application/json,text/plain">
-    <div class="status" id="keepStatus"></div>
-    <div style="height:10px"></div>
-    <button type="button" id="clearKeep" class="ghost" hidden>不用保留名单了</button>
-  </section>
 
-  <section class="step" id="step4">
-    <div class="step-head"><span class="num">4</span><h2>生成并下载</h2></div>
+  <section class="step" id="step3">
+    <div class="step-head"><span class="num">3</span><h2>生成并下载</h2></div>
     <p class="hint">生成时会逐个查候选 IP 的纯净度（机房 IP 硬淘汰），约需十几秒。名单确认无误后再下载，导入 Nextin 测延迟和出口。生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
     <button type="button" id="generate" disabled>一键生成</button>
     <div class="progress" id="progress"><i></i></div>
@@ -183,7 +173,6 @@ var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
 var state = {
   rows: null, candidates: [], relaxed: false,
   front: null, allProxies: null,
-  keep: [], keepLoaded: false,
   homeNodes: null, yamlText: null, purityCache: {}
 };
 
@@ -212,7 +201,6 @@ function refreshGenerate(){
   $("generate").disabled = !ready;
   $("step1").classList.toggle("done", !!state.rows);
   $("step2").classList.toggle("done", !!(state.front && state.front.length));
-  $("step3").classList.toggle("done", state.keepLoaded);
 }
 
 /* ---------- 步骤 1：清单 ---------- */
@@ -387,36 +375,7 @@ $("parseYaml").addEventListener("click", function(){
   applyAirport(text, "粘贴内容解析成功，");
 });
 
-/* ---------- 步骤 3：保留名单 ---------- */
-$("keepFile").addEventListener("change", function(e){
-  var f = e.target.files[0]; if (!f) return;
-  readFile(f).then(function(text){
-    var data;
-    try { data = JSON.parse(text); }
-    catch (err){
-      setStatus("keepStatus", "JSON 解析失败，确认选的是 keep_nodes.json。", "err"); return;
-    }
-    if (!Array.isArray(data) || !data.length ||
-        !data.every(function(n){ return n && n.name && n.type; })){
-      setStatus("keepStatus", "保留名单格式不对：应是节点数组，每条有 name 和 type。", "err"); return;
-    }
-    state.keep = data.filter(function(n){ return n.name.indexOf("JP-") === 0; });
-    state.keepLoaded = true;
-    $("clearKeep").hidden = false;
-    setStatus("keepStatus", "保留名单 " + state.keep.length + " 条：" +
-      state.keep.map(function(n){ return n.name; }).join("、") +
-      "。将拼在最前面，新筛 " + Math.max(0, 7 - state.keep.length) + " 条。", "ok");
-    refreshGenerate();
-  }).catch(function(err){ setStatus("keepStatus", err.message, "err"); });
-});
-$("clearKeep").addEventListener("click", function(){
-  state.keep = []; state.keepLoaded = false;
-  $("keepFile").value = ""; $("clearKeep").hidden = true;
-  setStatus("keepStatus", "已取消保留名单，这次纯筛 6 条、编号 JP-01 起。", "");
-  refreshGenerate();
-});
-
-/* ---------- 步骤 4：生成 ---------- */
+/* ---------- 步骤 3：生成 ---------- */
 function parseOvpn(b64){
   var text = "";
   try { text = atob(String(b64 || "").replace(/\s/g, "")); } catch (e) { text = ""; }
@@ -545,9 +504,6 @@ function generate(){
   btn.disabled = true; btn.textContent = "生成中…";
   $("result").hidden = true;
   var cands = state.candidates.slice();
-  var keepServers = {};
-  state.keep.forEach(function(n){ if (n.server) keepServers[n.server] = true; });
-  cands = cands.filter(function(c){ return !keepServers[c.IP]; });
   if (!cands.length){
     setStatus("genStatus", "没有可筛的候选节点。换一份新鲜清单，或放宽存活率底线重筛。", "err");
     $("relaxBtn").hidden = false;
@@ -574,8 +530,8 @@ function generate(){
         ((KANTO.indexOf(a.info.region) === -1) - (KANTO.indexOf(b.info.region) === -1)) ||
         (toInt(b.row.Score) - toInt(a.row.Score));
     });
-    var want = state.keepLoaded ? Math.max(0, 7 - state.keep.length) : 6;
-    var startIdx = state.keepLoaded ? state.keep.length : 1;
+    var want = 6;
+    var startIdx = 1;
     var chosen = alive.slice(0, want);
     var substitutes = alive.slice(want, want + 6);
     var warnings = [];
@@ -593,10 +549,8 @@ function generate(){
     if (state.relaxed)
       warnings.push("本次用了放宽后的底线（没卡分数/会话/带宽/Ping），Failed 率可能偏高，导入后逐条测延迟。");
 
-    var homeNodes = state.keep.slice();
-    var displayRows = state.keep.map(function(n){
-      return { name: n.name, region: "保留名单", isp: "", score: "", tag: "保留", cls: "keep" };
-    });
+    var homeNodes = [];
+    var displayRows = [];
     chosen.forEach(function(item, i){
       var idx = startIdx + i;
       var num = (idx < 10 ? "0" : "") + idx;
