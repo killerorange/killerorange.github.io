@@ -295,7 +295,7 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
     <h3>合并标准：</h3>
     <ul>
       <li>前置节点由你勾选（1~8 条），家宽节点经前置链式连接</li>
-      <li>分组：节点选择（手动）/ 前置-日本</li>
+      <li>分组：节点选择（手动）/ 前置</li>
       <li>575 条分流规则，国内直连、国外走家宽</li>
       <li>DNS 分流防泄漏</li>
       <li>健康检查：懒检查、600 秒间隔、超时 10 秒</li>
@@ -754,7 +754,7 @@ function buildConfig(homeNodes){
       .concat(state.front).concat(homeNodes),
     "proxy-groups": [
       { name: "节点选择", type: "select", proxies: homeNames },
-      health("前置-日本", state.front.map(function(p){ return p.name; }))
+      health("前置", state.front.map(function(p){ return p.name; }))
     ],
     rules: RULES
   };
@@ -863,7 +863,7 @@ function generate(){
     state.keep.forEach(function(p){
       var node = JSON.parse(JSON.stringify(p));
       node.type = "openvpn";
-      node["dialer-proxy"] = "前置-日本";
+      node["dialer-proxy"] = "前置";
       if (usedNames[node.name]){
         node.name = node.name + "-保留";
         warnings.push("保留节点与前置节点重名，已改名为「" + node.name + "」。");
@@ -885,7 +885,7 @@ function generate(){
       var parsed = parseOvpn(item.row.OpenVPN_ConfigData_Base64);
       Object.keys(parsed).forEach(function(k){ node[k] = parsed[k]; });
       node.username = "vpn"; node.password = "vpn";
-      node["dialer-proxy"] = "前置-日本"; node.udp = true;
+      node["dialer-proxy"] = "前置"; node.udp = true;
       homeNodes.push(node);
       displayRows.push({
         name: node.name,
