@@ -1159,8 +1159,7 @@ function renderHomeTable(rows){
       "<tr><td class='name'>" + esc(r.name) +
       (r.uptime ? "<span class='uptime'>" + esc(r.uptime) + "</span>" : "") +
       (r.ip ? "<span class='uptime'><a href='https://ipfinal.com/ip?q=" + esc(r.ip) +
-        "' target='_blank' rel='noopener'>ipfinal</a> · <a href='https://ip.net.coffee/ip/" +
-        esc(r.ip) + "' target='_blank' rel='noopener'>net.coffee</a></span>" : "") +
+        "' target='_blank' rel='noopener'>ipfinal</a></span>" : "") +
       "</td><td>" + esc(r.region) +
       "</td><td>" + esc(r.isp) + "</td><td>" + esc(r.score) +
       "</td><td><span class='tag " + r.cls + "'>" + esc(r.tag) + "</span></td></tr>"
