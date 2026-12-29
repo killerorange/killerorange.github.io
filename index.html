@@ -216,7 +216,11 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 </head>
 <body>
 <main>
-  <h1>日本家宽生成器</h1>
+  <h1 id="pageTitle">日本家宽生成器</h1>
+  <div class="tabs" id="countryTabs">
+    <button type="button" data-country="JP" class="on">日本家宽</button>
+    <button type="button" data-country="KR">韩国家宽</button>
+  </div>
 
   <section class="step" id="step1">
     <div class="step-head"><span class="num">1</span><h2>VPN Gate 清单</h2></div>
@@ -309,11 +313,11 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   <div class="foot">
     <h3>筛选标准：</h3>
     <ul>
-      <li>只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
+      <li id="footCountry">只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
       <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；在线时长分档优先：≥30天→≥7天→≥1天自动放宽凑满6条</li>
       <li>机房 IP 硬淘汰</li>
       <li>排序：在线时长分档优先，档内纯净优先 → 分数高优先</li>
-      <li>取前 6 条，命名 JP-IP地址；保留节点额外排在前面，不占 6 条名额</li>
+      <li>取前 6 条，命名 JP/KR-IP地址；保留节点额外排在前面，不占 6 条名额</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
     <h3>合并标准：</h3>
@@ -336,7 +340,9 @@ var DNS = {"default-nameserver": ["223.5.5.5", "119.29.29.29", "114.114.114.114"
 "use strict";
 
 /* ==================== 常量 ==================== */
-const TITLE = "日本家宽";
+const COUNTRIES = { JP: { name: "日本", title: "日本家宽" }, KR: { name: "韩国", title: "韩国家宽" } };
+const country = () => COUNTRIES[state.country];
+const TITLE = () => country().title;
 const KANTO = ["Tokyo", "Kanagawa", "Chiba", "Saitama"];
 const INFO_KEYS = ["剩余", "到期", "官网", "套餐", "流量", "过期", "重置", "订阅", "公告", "客服", "续费", "邀请", "返利", "工单"];
 /* 地区匹配：节点名含关键词，或含独立的两位地区码 */
@@ -351,7 +357,9 @@ const REGIONS = Object.fromEntries([
 
 const FRONT_MAX = 8, KEEP_MAX = 6, KEEP_FILES_MAX = 5;
 /* 存活底线 */
-const SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
+const SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000;
+/* 清单 Ping 是从 VPN Gate 服务器（日本）测的：韩国节点天然 30ms 上下，底线按国家放宽 */
+const PING_MAX = { JP: 15, KR: 60 };
 /* 在线时长分档（清单 Uptime 列单位毫秒）：≥30天 → ≥7天 → ≥1天 → <1天，自动放宽凑满 6 条 */
 const UPTIME_DAY_MS = 24 * 60 * 60 * 1000;
 const UPTIME_TIER_MS = [30 * UPTIME_DAY_MS, 7 * UPTIME_DAY_MS, 1 * UPTIME_DAY_MS];
@@ -361,6 +369,7 @@ const PURITY_CONCURRENCY = 6, PURITY_TIMEOUT_MS = 8000;
 
 /* ==================== 页面状态（只在内存里） ==================== */
 const state = {
+  country: "JP",
   rows: null, candidates: [], relaxed: false,
   front: [], selectable: [],
   regionFilter: "全部", searchQuery: "",
@@ -458,7 +467,7 @@ function passesBaseline(row){
   return toInt(row.Score) >= SCORE_MIN &&
     toInt(row.NumVpnSessions) <= SESSIONS_MAX &&
     toInt(row.Speed) >= SPEED_MIN &&
-    !(ping && ping > PING_MAX);
+    !(ping && ping > PING_MAX[state.country]);
 }
 /* 日本节点 → 排除 public-vpn / Academic → 存活底线 → 同 IP 去重。
    在线时长不在这里卡，生成时按 30→7→1→<1天分档填充。 */
@@ -467,7 +476,7 @@ function pickCandidates(rows, relax){
     : (a, b) => (uptimeTier(a) - uptimeTier(b)) || byScoreDesc(a, b);
   const best = new Map();
   for (const row of rows){
-    if (row.CountryShort !== "JP") continue;
+    if (row.CountryShort !== state.country) continue;
     if ((row.HostName || "").startsWith("public-vpn")) continue;
     if ((row.Operator || "").includes("Academic")) continue;
     if (!relax && !passesBaseline(row)) continue;
@@ -496,13 +505,13 @@ async function onListFile(e){
     }
     state.rows = rows; state.relaxed = false;
     state.candidates = pickCandidates(rows, false);
-    const jp = rows.filter(r => r.CountryShort === "JP").length;
+    const jp = rows.filter(r => r.CountryShort === state.country).length;
     if (!state.candidates.length){
-      setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，其中日本 " + jp +
-        " 个，但没有一个过存活底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15）。建议换一份新鲜清单，或在第 3 步放宽底线重筛。", "warn");
+      setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，其中" + country().name + " " + jp +
+        " 个，但没有一个过存活底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15（韩国≤60））。建议换一份新鲜清单，或在第 3 步放宽底线重筛。", "warn");
       $("relaxBtn").hidden = false;
     } else {
-      setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，日本 " + jp +
+      setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，" + country().name + " " + jp +
         " 个，初筛候选 " + state.candidates.length +
         " 个（已过分数/会话/带宽/Ping底线；" + uptimeTierSummary(state.candidates) +
         "，生成时按在线≥30天→≥7天→≥1天自动放宽凑满6条）。", "ok");
@@ -1017,7 +1026,7 @@ function urlTestGroup(name, members){
 }
 function buildConfig(homeNodes){
   return {
-    name: TITLE,
+    name: TITLE(),
     "mixed-port": 7890,
     "allow-lan": false,
     mode: "rule",
@@ -1029,7 +1038,7 @@ function buildConfig(homeNodes){
     "geo-auto-update": true,
     "geo-update-interval": 24,
     dns: DNS,
-    proxies: [{ name: TITLE, type: "direct", udp: true }, ...state.front, ...homeNodes],
+    proxies: [{ name: TITLE(), type: "direct", udp: true }, ...state.front, ...homeNodes],
     "proxy-groups": [
       { name: "节点选择", type: "select", proxies: homeNodes.map(n => n.name) },
       urlTestGroup("前置", state.front.map(p => p.name))
@@ -1050,9 +1059,9 @@ function buildKeepNode(entry, usedNames, warnings){
   usedNames.add(node.name);
   return node;
 }
-/* 新筛节点：JP-完整IP */
+/* 新筛节点：JP/KR-完整IP */
 function buildNewNode(row, index, usedNames){
-  const node = { name: "JP-" + row.IP, type: "openvpn" };
+  const node = { name: state.country + "-" + row.IP, type: "openvpn" };
   if (usedNames.has(node.name)) node.name += "-新";
   usedNames.add(node.name);
   return Object.assign(node, parseOvpn(row.OpenVPN_ConfigData_Base64),
@@ -1238,7 +1247,7 @@ async function generate(){
     return;
   }
 
-  const usedNames = new Set([TITLE, ...state.front.map(p => p.name)]);
+  const usedNames = new Set([TITLE(), ...state.front.map(p => p.name)]);
   const keepNodes = state.keep.map(entry => buildKeepNode(entry, usedNames, warnings));
   const newNodes = chosen.map((item, i) => buildNewNode(item.row, i, usedNames));
   const homeNodes = [...keepNodes, ...newNodes];
@@ -1279,13 +1288,39 @@ function download(){
   if (!state.yamlText) return;
   const url = URL.createObjectURL(new Blob([state.yamlText], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = "日本家宽.yml";
+  a.href = url; a.download = TITLE() + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
 
+function setCountry(code){
+  if (state.busy || state.country === code) return;
+  state.country = code;
+  highlight($("countryTabs"), $("countryTabs").querySelector('[data-country="' + code + '"]'));
+  document.title = TITLE() + "生成器";
+  $("pageTitle").textContent = TITLE() + "生成器";
+  $("download").textContent = "下载 " + TITLE() + ".yml";
+  $("footCountry").textContent = "只选" + country().name + "节点，排除 public-vpn 与 Academic 中继，同 IP 去重";
+  invalidateResult(); hideStatus("genStatus"); $("relaxBtn").hidden = true;
+  if (state.rows){
+    state.relaxed = false;
+    state.candidates = pickCandidates(state.rows, false);
+    const n = state.rows.filter(r => r.CountryShort === code).length;
+    setStatus("listStatus", "已切换到" + country().name + "家宽。清单共 " + state.rows.length +
+      " 个志愿者，" + country().name + " " + n + " 个，初筛候选 " + state.candidates.length +
+      " 个（已过分数/会话/带宽/Ping底线；" + uptimeTierSummary(state.candidates) + "）。",
+      state.candidates.length ? "ok" : "warn");
+    if (!state.candidates.length) $("relaxBtn").hidden = false;
+  }
+  refreshGenerate();
+}
+
 /* ==================== 事件绑定 ==================== */
 function on(id, type, handler){ $(id).addEventListener(type, handler); }
+on("countryTabs", "click", e => {
+  const btn = e.target.closest("button[data-country]");
+  if (btn) setCountry(btn.dataset.country);
+});
 on("listFile", "change", onListFile);
 on("tabLink", "click", () => showTab(true));
 on("tabYaml", "click", () => showTab(false));
