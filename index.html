@@ -307,6 +307,16 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     <div id="elitePick" hidden>
       <div class="pick" id="eliteList"></div>
       <div class="pickCount" id="eliteCount"></div>
+      <h3>更新前置（可选，机场失效时用）</h3>
+      <p class="note">上传新机场订阅 YAML，勾选新前置节点，导出时替换旧前置；不勾则沿用原前置。</p>
+      <label class="file" for="eliteSubFile">选择订阅 YAML 文件</label>
+      <input type="file" id="eliteSubFile" accept=".yaml,.yml,text/yaml,text/plain">
+      <div style="height:10px"></div>
+      <textarea id="eliteSubText" placeholder="或者把订阅 YAML 内容粘贴到这里"></textarea>
+      <div style="height:10px"></div>
+      <button type="button" id="eliteSubParse" class="ghost">解析粘贴的订阅</button>
+      <div class="status" id="eliteSubStatus"></div>
+      <div class="pick" id="eliteFrontList" hidden></div>
       <div style="height:10px"></div>
       <input type="text" id="eliteOutName" value="精英池.yml" autocomplete="off">
       <div style="height:10px"></div>
@@ -1380,11 +1390,33 @@ function updateEliteCount(){
   const n = document.querySelectorAll("[data-elite]:checked").length;
   $("eliteCount").textContent = "已勾选 " + n + " 条精英节点";
 }
+
+let eliteNewFront = [];
+function loadEliteSub(text){
+  try {
+    const doc = jsyaml.load(text);
+    if (!doc || !Array.isArray(doc.proxies)) throw new Error("没找到 proxies");
+    eliteNewFront = doc.proxies.filter(x => x && x.name && x.type !== "openvpn" && x.type !== "direct");
+    if (!eliteNewFront.length) throw new Error("订阅里没有可用节点");
+    $("eliteFrontList").innerHTML = eliteNewFront.map((x, i) =>
+      '<label><input type="checkbox" data-elite-front="' + i + '"><span>' + esc(x.name) +
+      ' <small>' + esc(x.type) + '</small></span></label>').join("");
+    $("eliteFrontList").hidden = false;
+    setStatus("eliteSubStatus", "已载入订阅 " + eliteNewFront.length + " 条节点，勾选 1~8 条作新前置。", "ok");
+  } catch (e){
+    eliteNewFront = []; $("eliteFrontList").hidden = true;
+    setStatus("eliteSubStatus", "订阅解析失败：" + e.message + "。确认是 flag=meta 的 Clash 格式。", "err");
+  }
+}
 function downloadElite(){
   const picked = [...document.querySelectorAll("[data-elite]:checked")];
   if (!picked.length){ setStatus("eliteStatus", "先勾选至少一条节点。", "err"); return; }
-  if (!eliteFront.length){ setStatus("eliteStatus", "缺前置节点，上传一个含「前置」分组的配置。", "err"); return; }
-  const seen = new Set(eliteFront.map(x => x.name)), home = [];
+  const newFront = [...document.querySelectorAll("[data-elite-front]:checked")]
+    .map(cb => eliteNewFront[Number(cb.dataset.eliteFront)]);
+  if (newFront.length > 8){ setStatus("eliteStatus", "新前置最多勾 8 条。", "err"); return; }
+  const front = newFront.length ? newFront : eliteFront;
+  if (!front.length){ setStatus("eliteStatus", "缺前置节点，上传含「前置」分组的配置，或在下方更新前置。", "err"); return; }
+  const seen = new Set(front.map(x => x.name)), home = [];
   for (const cb of picked){
     const i = cb.dataset.elite;
     const name = document.querySelector('[data-elite-name="' + i + '"]').value.trim();
@@ -1401,10 +1433,10 @@ function downloadElite(){
     "tcp-concurrent": true, "geodata-mode": true, "geo-auto-update": true,
     "geo-update-interval": 24, dns: DNS,
     proxies: [{ name: "精英池", type: "direct", udp: true },
-      ...JSON.parse(JSON.stringify(eliteFront)), ...home],
+      ...JSON.parse(JSON.stringify(front)), ...home],
     "proxy-groups": [
       { name: "节点", type: "select", proxies: home.map(n => n.name) },
-      urlTestGroup("前置", eliteFront.map(x => x.name))
+      urlTestGroup("前置", front.map(x => x.name))
     ],
     rules: RULES
   };
@@ -1416,7 +1448,7 @@ function downloadElite(){
   a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + eliteFront.length + " 条。", "ok");
+  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + front.length + " 条" + (newFront.length ? "（已换新前置）。" : "。"), "ok");
 }
 
 /* ==================== 事件绑定 ==================== */
@@ -1445,6 +1477,8 @@ on("relaxBtn", "click", relaxAndRegenerate);
 on("download", "click", download);
 on("eliteFile", "change", onEliteFiles);
 on("eliteDownload", "click", downloadElite);
+on("eliteSubFile", "change", async e => { const f = e.target.files[0]; if (f) loadEliteSub(await readFile(f)); });
+on("eliteSubParse", "click", () => loadEliteSub($("eliteSubText").value));
 for (const b of document.querySelectorAll("#toolTabs button"))
   b.addEventListener("click", () => switchTool(b.dataset.tool));
 refreshGenerate();
