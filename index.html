@@ -1513,8 +1513,15 @@ on("eliteSubFetch", "click", async () => {
 on("eliteSubParse", "click", () => loadEliteSub($("eliteSubText").value));
 on("eliteSubPasteUrl", "click", () => pasteInto("eliteSubUrl", "eliteSubStatus"));
 async function pasteInto(id, statusId){
-  try { $(id).value = await navigator.clipboard.readText(); }
-  catch (e){ setStatus(statusId, "读不到剪贴板，长按输入框手动粘贴。", "warn"); }
+  const el = $(id); el.focus();
+  try {
+    const text = await navigator.clipboard.readText();
+    if (text){ el.value = text; el.dispatchEvent(new Event("input", { bubbles: true })); return; }
+    throw new Error("empty");
+  } catch (e){
+    try { if (document.execCommand("paste") && el.value) return; } catch (e2){}
+    setStatus(statusId, "浏览器没给剪贴板权限，输入框已聚焦，长按选「粘贴」。", "warn");
+  }
 }
 on("eliteSubPaste", "click", () => pasteInto("eliteSubText", "eliteSubStatus"));
 on("pasteYaml", "click", () => pasteInto("airportText", "subStatus"));
