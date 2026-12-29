@@ -48,6 +48,7 @@
     :root{--glass:rgba(28,28,30,.96);--glass-strong:rgba(44,44,46,.98);--glass-soft:rgba(28,28,30,.92)}
   }
 }
+/* ===== 基础 ===== */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg-base);color:var(--ink);
@@ -56,11 +57,6 @@ body{margin:0;background:var(--bg-base);color:var(--ink);
 ::selection{background:var(--tint)}
 main{position:relative;max-width:720px;margin:0 auto;padding:22px 16px 44px}
 h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
-.intro{color:var(--muted);font-size:14.5px;line-height:1.75;margin:0 0 14px}
-.privacy{background:var(--tint);border:1px solid var(--tint-line);border-radius:20px;padding:13px 15px;
-  font-size:14px;line-height:1.75;margin:0 0 14px;
-  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow-sm)}
-.privacy strong{color:var(--tint-ink)}
 .note{color:var(--muted);font-size:14px;line-height:1.75;margin:0 0 12px}
 .foot{color:var(--muted);font-size:13.5px;line-height:1.7;margin:0;
   background:var(--glass);border:1px solid var(--stroke);border-radius:28px;padding:18px;
@@ -70,6 +66,7 @@ h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
 .foot ul{margin:0;padding:0;list-style:none}
 .foot li{padding-left:14px;position:relative;margin:3px 0}
 .foot li::before{content:"·";position:absolute;left:2px;color:var(--accent);font-weight:700}
+/* ===== 步骤卡片 ===== */
 .step{background:var(--glass);border:1px solid var(--stroke);border-radius:28px;
   padding:20px 18px;margin-bottom:16px;
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--shadow)}
@@ -205,8 +202,6 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 .pick input.keepRenameInput.bad:focus{border-color:var(--err-line);box-shadow:0 0 0 4px var(--err-bg)}
 .keepNameError{display:none;color:var(--err-ink);font-size:13px;font-weight:600;line-height:1.55;margin-top:7px}
 .keepNameError.show{display:block}
-code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius:7px;
-  padding:1px 6px;font-size:12.5px}
 @media (max-width:430px){
   th:nth-child(3),td:nth-child(3){display:none}
   main{padding:18px 14px 40px}
@@ -333,168 +328,175 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
 </main>
 
 <script>
-"use strict";
+/* ==================== 固定数据：分流规则与 DNS ==================== */
 var RULES = ["DOMAIN-SUFFIX,muse.ai,节点选择", "DOMAIN-SUFFIX,meta.ai,节点选择", "DOMAIN-SUFFIX,google.com,节点选择", "DOMAIN-SUFFIX,googleapis.com,节点选择", "DOMAIN-SUFFIX,gstatic.com,节点选择", "DOMAIN-SUFFIX,youtube.com,节点选择", "DOMAIN-SUFFIX,ytimg.com,节点选择", "DOMAIN-SUFFIX,googlevideo.com,节点选择", "DOMAIN-SUFFIX,bytedance.com,DIRECT", "DOMAIN-SUFFIX,bytedance.net,DIRECT", "DOMAIN-SUFFIX,bytedance.cn,DIRECT", "DOMAIN-SUFFIX,bytedanceapi.com,DIRECT", "DOMAIN-SUFFIX,snssdk.com,DIRECT", "DOMAIN-SUFFIX,amemv.com,DIRECT", "DOMAIN-SUFFIX,byteimg.com,DIRECT", "DOMAIN-SUFFIX,bytescm.com,DIRECT", "DOMAIN-SUFFIX,byted-static.com,DIRECT", "DOMAIN-SUFFIX,bytedns.net,DIRECT", "DOMAIN-SUFFIX,bytednsdoc.com,DIRECT", "DOMAIN-SUFFIX,bytegoofy.com,DIRECT", "DOMAIN-SUFFIX,bytetos.com,DIRECT", "DOMAIN-SUFFIX,bytexservice.com,DIRECT", "DOMAIN-SUFFIX,bytedapm.com,DIRECT", "DOMAIN-SUFFIX,ibytedapm.com,DIRECT", "DOMAIN-SUFFIX,byted-ug.com,DIRECT", "DOMAIN-SUFFIX,edge-byted.com,DIRECT", "DOMAIN-SUFFIX,bytecdn.com,DIRECT", "DOMAIN-SUFFIX,bytedcdn.com,DIRECT", "DOMAIN-SUFFIX,zjcdn.com,DIRECT", "DOMAIN-SUFFIX,zijieapi.com,DIRECT", "DOMAIN-SUFFIX,zijieimg.com,DIRECT", "DOMAIN-SUFFIX,zjbyte.com,DIRECT", "DOMAIN-SUFFIX,douyin.com,DIRECT", "DOMAIN-SUFFIX,douyincdn.com,DIRECT", "DOMAIN-SUFFIX,douyinpic.com,DIRECT", "DOMAIN-SUFFIX,douyinstatic.com,DIRECT", "DOMAIN-SUFFIX,douyinvod.com,DIRECT", "DOMAIN-SUFFIX,iesdouyin.com,DIRECT", "DOMAIN-SUFFIX,douyinliving.com,DIRECT", "DOMAIN-SUFFIX,huoshan.com,DIRECT", "DOMAIN-SUFFIX,huoshanzhibo.com,DIRECT", "DOMAIN-SUFFIX,toutiao.com,DIRECT", "DOMAIN-SUFFIX,toutiaoapi.com,DIRECT", "DOMAIN-SUFFIX,toutiaocdn.com,DIRECT", "DOMAIN-SUFFIX,toutiaocdn.net,DIRECT", "DOMAIN-SUFFIX,toutiaoimg.com,DIRECT", "DOMAIN-SUFFIX,toutiaocloud.com,DIRECT", "DOMAIN-SUFFIX,ixigua.com,DIRECT", "DOMAIN-SUFFIX,bdxiguaimg.com,DIRECT", "DOMAIN-SUFFIX,bdxiguastatic.com,DIRECT", "DOMAIN-SUFFIX,feishu.cn,DIRECT", "DOMAIN-SUFFIX,feishucdn.com,DIRECT", "DOMAIN-SUFFIX,volcengine.com,DIRECT", "DOMAIN-SUFFIX,volcengineapi.com,DIRECT", "DOMAIN-SUFFIX,doubao.com,DIRECT", "DOMAIN-SUFFIX,jianying.com,DIRECT", "DOMAIN-SUFFIX,fanqienovel.com,DIRECT", "DOMAIN-SUFFIX,juejin.cn,DIRECT", "DOMAIN-SUFFIX,juejin.im,DIRECT", "IP-CIDR,1.1.1.1/32,节点选择,no-resolve", "IP-CIDR,8.8.8.8/32,节点选择,no-resolve", "DOMAIN-SUFFIX,services.googleapis.cn,节点选择", "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,节点选择", "DOMAIN,safebrowsing.urlsec.qq.com,DIRECT", "DOMAIN,safebrowsing.googleapis.com,DIRECT", "DOMAIN,developer.apple.com,节点选择", "DOMAIN-SUFFIX,digicert.com,节点选择", "DOMAIN,ocsp.apple.com,节点选择", "DOMAIN,ocsp.comodoca.com,节点选择", "DOMAIN,ocsp.usertrust.com,节点选择", "DOMAIN,ocsp.sectigo.com,节点选择", "DOMAIN,ocsp.verisign.net,节点选择", "DOMAIN-SUFFIX,apple-dns.net,节点选择", "DOMAIN,testflight.apple.com,节点选择", "DOMAIN,sandbox.itunes.apple.com,节点选择", "DOMAIN,itunes.apple.com,节点选择", "DOMAIN-SUFFIX,apps.apple.com,节点选择", "DOMAIN-SUFFIX,blobstore.apple.com,节点选择", "DOMAIN,cvws.icloud-content.com,节点选择", "DOMAIN-SUFFIX,mzstatic.com,DIRECT", "DOMAIN-SUFFIX,itunes.apple.com,DIRECT", "DOMAIN-SUFFIX,icloud.com,DIRECT", "DOMAIN-SUFFIX,icloud-content.com,DIRECT", "DOMAIN-SUFFIX,me.com,DIRECT", "DOMAIN-SUFFIX,aaplimg.com,DIRECT", "DOMAIN-SUFFIX,cdn20.com,DIRECT", "DOMAIN-SUFFIX,cdn-apple.com,DIRECT", "DOMAIN-SUFFIX,akadns.net,DIRECT", "DOMAIN-SUFFIX,akamaiedge.net,DIRECT", "DOMAIN-SUFFIX,edgekey.net,DIRECT", "DOMAIN-SUFFIX,mwcloudcdn.com,DIRECT", "DOMAIN-SUFFIX,mwcname.com,DIRECT", "DOMAIN-SUFFIX,apple.com,DIRECT", "DOMAIN-SUFFIX,apple-cloudkit.com,DIRECT", "DOMAIN-SUFFIX,apple-mapkit.com,DIRECT", "DOMAIN,cn.bing.com,DIRECT", "DOMAIN-SUFFIX,126.com,DIRECT", "DOMAIN-SUFFIX,126.net,DIRECT", "DOMAIN-SUFFIX,127.net,DIRECT", "DOMAIN-SUFFIX,163.com,DIRECT", "DOMAIN-SUFFIX,360buyimg.com,DIRECT", "DOMAIN-SUFFIX,36kr.com,DIRECT", "DOMAIN-SUFFIX,acfun.tv,DIRECT", "DOMAIN-SUFFIX,air-matters.com,DIRECT", "DOMAIN-SUFFIX,aixifan.com,DIRECT", "DOMAIN-KEYWORD,alicdn,DIRECT", "DOMAIN-KEYWORD,alipay,DIRECT", "DOMAIN-KEYWORD,taobao,DIRECT", "DOMAIN-SUFFIX,amap.com,DIRECT", "DOMAIN-SUFFIX,autonavi.com,DIRECT", "DOMAIN-KEYWORD,baidu,DIRECT", "DOMAIN-SUFFIX,bdimg.com,DIRECT", "DOMAIN-SUFFIX,bdstatic.com,DIRECT", "DOMAIN-SUFFIX,bilibili.com,DIRECT", "DOMAIN-SUFFIX,bilivideo.com,DIRECT", "DOMAIN-SUFFIX,caiyunapp.com,DIRECT", "DOMAIN-SUFFIX,clouddn.com,DIRECT", "DOMAIN-SUFFIX,cnbeta.com,DIRECT", "DOMAIN-SUFFIX,cnbetacdn.com,DIRECT", "DOMAIN-SUFFIX,cootekservice.com,DIRECT", "DOMAIN-SUFFIX,csdn.net,DIRECT", "DOMAIN-SUFFIX,ctrip.com,DIRECT", "DOMAIN-SUFFIX,dgtle.com,DIRECT", "DOMAIN-SUFFIX,dianping.com,DIRECT", "DOMAIN-SUFFIX,douban.com,DIRECT", "DOMAIN-SUFFIX,doubanio.com,DIRECT", "DOMAIN-SUFFIX,duokan.com,DIRECT", "DOMAIN-SUFFIX,easou.com,DIRECT", "DOMAIN-SUFFIX,ele.me,DIRECT", "DOMAIN-SUFFIX,feng.com,DIRECT", "DOMAIN-SUFFIX,fir.im,DIRECT", "DOMAIN-SUFFIX,frdic.com,DIRECT", "DOMAIN-SUFFIX,g-cores.com,DIRECT", "DOMAIN-SUFFIX,godic.net,DIRECT", "DOMAIN-SUFFIX,gtimg.com,DIRECT", "DOMAIN,cdn.hockeyapp.net,DIRECT", "DOMAIN-SUFFIX,hongxiu.com,DIRECT", "DOMAIN-SUFFIX,hxcdn.net,DIRECT", "DOMAIN-SUFFIX,iciba.com,DIRECT", "DOMAIN-SUFFIX,ifeng.com,DIRECT", "DOMAIN-SUFFIX,ifengimg.com,DIRECT", "DOMAIN-SUFFIX,ipip.net,DIRECT", "DOMAIN-SUFFIX,iqiyi.com,DIRECT", "DOMAIN-SUFFIX,jd.com,DIRECT", "DOMAIN-SUFFIX,jianshu.com,DIRECT", "DOMAIN-SUFFIX,knewone.com,DIRECT", "DOMAIN-SUFFIX,le.com,DIRECT", "DOMAIN-SUFFIX,lecloud.com,DIRECT", "DOMAIN-SUFFIX,lemicp.com,DIRECT", "DOMAIN-SUFFIX,licdn.com,DIRECT", "DOMAIN-SUFFIX,luoo.net,DIRECT", "DOMAIN-SUFFIX,meituan.com,DIRECT", "DOMAIN-SUFFIX,meituan.net,DIRECT", "DOMAIN-SUFFIX,mi.com,DIRECT", "DOMAIN-SUFFIX,miaopai.com,DIRECT", "DOMAIN-SUFFIX,microsoft.com,DIRECT", "DOMAIN-SUFFIX,microsoftonline.com,DIRECT", "DOMAIN-SUFFIX,miui.com,DIRECT", "DOMAIN-SUFFIX,miwifi.com,DIRECT", "DOMAIN-SUFFIX,mob.com,DIRECT", "DOMAIN-SUFFIX,netease.com,DIRECT", "DOMAIN-SUFFIX,office.com,DIRECT", "DOMAIN-SUFFIX,office365.com,DIRECT", "DOMAIN-KEYWORD,officecdn,DIRECT", "DOMAIN-SUFFIX,oschina.net,DIRECT", "DOMAIN-SUFFIX,ppsimg.com,DIRECT", "DOMAIN-SUFFIX,pstatp.com,DIRECT", "DOMAIN-SUFFIX,qcloud.com,DIRECT", "DOMAIN-SUFFIX,qdaily.com,DIRECT", "DOMAIN-SUFFIX,qdmm.com,DIRECT", "DOMAIN-SUFFIX,qhimg.com,DIRECT", "DOMAIN-SUFFIX,qhres.com,DIRECT", "DOMAIN-SUFFIX,qidian.com,DIRECT", "DOMAIN-SUFFIX,qihucdn.com,DIRECT", "DOMAIN-SUFFIX,qiniu.com,DIRECT", "DOMAIN-SUFFIX,qiniucdn.com,DIRECT", "DOMAIN-SUFFIX,qiyipic.com,DIRECT", "DOMAIN-SUFFIX,qq.com,DIRECT", "DOMAIN-SUFFIX,qqurl.com,DIRECT", "DOMAIN-SUFFIX,rarbg.to,DIRECT", "DOMAIN-SUFFIX,ruguoapp.com,DIRECT", "DOMAIN-SUFFIX,segmentfault.com,DIRECT", "DOMAIN-SUFFIX,sinaapp.com,DIRECT", "DOMAIN-SUFFIX,smzdm.com,DIRECT", "DOMAIN-SUFFIX,snapdrop.net,DIRECT", "DOMAIN-SUFFIX,sogou.com,DIRECT", "DOMAIN-SUFFIX,sogoucdn.com,DIRECT", "DOMAIN-SUFFIX,sohu.com,DIRECT", "DOMAIN-SUFFIX,soku.com,DIRECT", "DOMAIN-SUFFIX,speedtest.net,DIRECT", "DOMAIN-SUFFIX,sspai.com,DIRECT", "DOMAIN-SUFFIX,suning.com,DIRECT", "DOMAIN-SUFFIX,taobao.com,DIRECT", "DOMAIN-SUFFIX,tencent.com,DIRECT", "DOMAIN-SUFFIX,tenpay.com,DIRECT", "DOMAIN-SUFFIX,tianyancha.com,DIRECT", "DOMAIN-SUFFIX,tmall.com,DIRECT", "DOMAIN-SUFFIX,tudou.com,DIRECT", "DOMAIN-SUFFIX,umetrip.com,DIRECT", "DOMAIN-SUFFIX,upaiyun.com,DIRECT", "DOMAIN-SUFFIX,upyun.com,DIRECT", "DOMAIN-SUFFIX,veryzhun.com,DIRECT", "DOMAIN-SUFFIX,weather.com,DIRECT", "DOMAIN-SUFFIX,weibo.com,DIRECT", "DOMAIN-SUFFIX,xiami.com,DIRECT", "DOMAIN-SUFFIX,xiami.net,DIRECT", "DOMAIN-SUFFIX,xiaomicp.com,DIRECT", "DOMAIN-SUFFIX,ximalaya.com,DIRECT", "DOMAIN-SUFFIX,xmcdn.com,DIRECT", "DOMAIN-SUFFIX,xunlei.com,DIRECT", "DOMAIN-SUFFIX,yhd.com,DIRECT", "DOMAIN-SUFFIX,yihaodianimg.com,DIRECT", "DOMAIN-SUFFIX,yinxiang.com,DIRECT", "DOMAIN-SUFFIX,ykimg.com,DIRECT", "DOMAIN-SUFFIX,youdao.com,DIRECT", "DOMAIN-SUFFIX,youku.com,DIRECT", "DOMAIN-SUFFIX,zealer.com,DIRECT", "DOMAIN-SUFFIX,zhihu.com,DIRECT", "DOMAIN-SUFFIX,zhimg.com,DIRECT", "DOMAIN-SUFFIX,zimuzu.tv,DIRECT", "DOMAIN-SUFFIX,zoho.com,DIRECT", "DOMAIN-KEYWORD,amazon,节点选择", "DOMAIN-KEYWORD,google,节点选择", "DOMAIN-KEYWORD,gmail,节点选择", "DOMAIN-KEYWORD,youtube,节点选择", "DOMAIN-KEYWORD,facebook,节点选择", "DOMAIN-SUFFIX,fb.me,节点选择", "DOMAIN-SUFFIX,fbcdn.net,节点选择", "DOMAIN-KEYWORD,twitter,节点选择", "DOMAIN-KEYWORD,instagram,节点选择", "DOMAIN-KEYWORD,dropbox,节点选择", "DOMAIN-SUFFIX,twimg.com,节点选择", "DOMAIN-KEYWORD,blogspot,节点选择", "DOMAIN-SUFFIX,youtu.be,节点选择", "DOMAIN-KEYWORD,whatsapp,节点选择", "DOMAIN-KEYWORD,admarvel,REJECT", "DOMAIN-KEYWORD,admaster,REJECT", "DOMAIN-KEYWORD,adsage,REJECT", "DOMAIN-KEYWORD,adsmogo,REJECT", "DOMAIN-KEYWORD,adsrvmedia,REJECT", "DOMAIN-KEYWORD,adwords,REJECT", "DOMAIN-KEYWORD,adservice,REJECT", "DOMAIN-SUFFIX,appsflyer.com,REJECT", "DOMAIN-KEYWORD,domob,REJECT", "DOMAIN-SUFFIX,doubleclick.net,REJECT", "DOMAIN-KEYWORD,duomeng,REJECT", "DOMAIN-KEYWORD,dwtrack,REJECT", "DOMAIN-KEYWORD,guanggao,REJECT", "DOMAIN-KEYWORD,lianmeng,REJECT", "DOMAIN-SUFFIX,mmstat.com,REJECT", "DOMAIN-KEYWORD,mopub,REJECT", "DOMAIN-KEYWORD,omgmta,REJECT", "DOMAIN-KEYWORD,openx,REJECT", "DOMAIN-KEYWORD,partnerad,REJECT", "DOMAIN-KEYWORD,pingfore,REJECT", "DOMAIN-KEYWORD,supersonicads,REJECT", "DOMAIN-KEYWORD,uedas,REJECT", "DOMAIN-KEYWORD,umeng,REJECT", "DOMAIN-KEYWORD,usage,REJECT", "DOMAIN-SUFFIX,vungle.com,REJECT", "DOMAIN-KEYWORD,wlmonitor,REJECT", "DOMAIN-KEYWORD,zjtoolbar,REJECT", "DOMAIN-SUFFIX,9to5mac.com,节点选择", "DOMAIN-SUFFIX,abpchina.org,节点选择", "DOMAIN-SUFFIX,adblockplus.org,节点选择", "DOMAIN-SUFFIX,adobe.com,节点选择", "DOMAIN-SUFFIX,akamaized.net,节点选择", "DOMAIN-SUFFIX,alfredapp.com,节点选择", "DOMAIN-SUFFIX,amplitude.com,节点选择", "DOMAIN-SUFFIX,ampproject.org,节点选择", "DOMAIN-SUFFIX,android.com,节点选择", "DOMAIN-SUFFIX,angularjs.org,节点选择", "DOMAIN-SUFFIX,aolcdn.com,节点选择", "DOMAIN-SUFFIX,apkpure.com,节点选择", "DOMAIN-SUFFIX,appledaily.com,节点选择", "DOMAIN-SUFFIX,appshopper.com,节点选择", "DOMAIN-SUFFIX,appspot.com,节点选择", "DOMAIN-SUFFIX,arcgis.com,节点选择", "DOMAIN-SUFFIX,archive.org,节点选择", "DOMAIN-SUFFIX,armorgames.com,节点选择", "DOMAIN-SUFFIX,aspnetcdn.com,节点选择", "DOMAIN-SUFFIX,att.com,节点选择", "DOMAIN-SUFFIX,awsstatic.com,节点选择", "DOMAIN-SUFFIX,azureedge.net,节点选择", "DOMAIN-SUFFIX,azurewebsites.net,节点选择", "DOMAIN-SUFFIX,bing.com,节点选择", "DOMAIN-SUFFIX,bintray.com,节点选择", "DOMAIN-SUFFIX,bit.com,节点选择", "DOMAIN-SUFFIX,bit.ly,节点选择", "DOMAIN-SUFFIX,bitbucket.org,节点选择", "DOMAIN-SUFFIX,bjango.com,节点选择", "DOMAIN-SUFFIX,bkrtx.com,节点选择", "DOMAIN-SUFFIX,blog.com,节点选择", "DOMAIN-SUFFIX,blogcdn.com,节点选择", "DOMAIN-SUFFIX,blogger.com,节点选择", "DOMAIN-SUFFIX,blogsmithmedia.com,节点选择", "DOMAIN-SUFFIX,blogspot.com,节点选择", "DOMAIN-SUFFIX,blogspot.hk,节点选择", "DOMAIN-SUFFIX,bloomberg.com,节点选择", "DOMAIN-SUFFIX,box.com,节点选择", "DOMAIN-SUFFIX,box.net,节点选择", "DOMAIN-SUFFIX,cachefly.net,节点选择", "DOMAIN-SUFFIX,chromium.org,节点选择", "DOMAIN-SUFFIX,cl.ly,节点选择", "DOMAIN-SUFFIX,cloudflare.com,节点选择", "DOMAIN-SUFFIX,cloudfront.net,节点选择", "DOMAIN-SUFFIX,cloudmagic.com,节点选择", "DOMAIN-SUFFIX,cmail19.com,节点选择", "DOMAIN-SUFFIX,cnet.com,节点选择", "DOMAIN-SUFFIX,cocoapods.org,节点选择", "DOMAIN-SUFFIX,comodoca.com,节点选择", "DOMAIN-SUFFIX,crashlytics.com,节点选择", "DOMAIN-SUFFIX,culturedcode.com,节点选择", "DOMAIN-SUFFIX,d.pr,节点选择", "DOMAIN-SUFFIX,danilo.to,节点选择", "DOMAIN-SUFFIX,dayone.me,节点选择", "DOMAIN-SUFFIX,db.tt,节点选择", "DOMAIN-SUFFIX,deskconnect.com,节点选择", "DOMAIN-SUFFIX,disq.us,节点选择", "DOMAIN-SUFFIX,disqus.com,节点选择", "DOMAIN-SUFFIX,disquscdn.com,节点选择", "DOMAIN-SUFFIX,dnsimple.com,节点选择", "DOMAIN-SUFFIX,docker.com,节点选择", "DOMAIN-SUFFIX,dribbble.com,节点选择", "DOMAIN-SUFFIX,droplr.com,节点选择", "DOMAIN-SUFFIX,duckduckgo.com,节点选择", "DOMAIN-SUFFIX,dueapp.com,节点选择", "DOMAIN-SUFFIX,dytt8.net,节点选择", "DOMAIN-SUFFIX,edgecastcdn.net,节点选择", "DOMAIN-SUFFIX,edgekey.net,节点选择", "DOMAIN-SUFFIX,edgesuite.net,节点选择", "DOMAIN-SUFFIX,engadget.com,节点选择", "DOMAIN-SUFFIX,entrust.net,节点选择", "DOMAIN-SUFFIX,eurekavpt.com,节点选择", "DOMAIN-SUFFIX,evernote.com,节点选择", "DOMAIN-SUFFIX,fabric.io,节点选择", "DOMAIN-SUFFIX,fast.com,节点选择", "DOMAIN-SUFFIX,fastly.net,节点选择", "DOMAIN-SUFFIX,fc2.com,节点选择", "DOMAIN-SUFFIX,feedburner.com,节点选择", "DOMAIN-SUFFIX,feedly.com,节点选择", "DOMAIN-SUFFIX,feedsportal.com,节点选择", "DOMAIN-SUFFIX,fiftythree.com,节点选择", "DOMAIN-SUFFIX,firebaseio.com,节点选择", "DOMAIN-SUFFIX,flexibits.com,节点选择", "DOMAIN-SUFFIX,flickr.com,节点选择", "DOMAIN-SUFFIX,flipboard.com,节点选择", "DOMAIN-SUFFIX,g.co,节点选择", "DOMAIN-SUFFIX,gabia.net,节点选择", "DOMAIN-SUFFIX,geni.us,节点选择", "DOMAIN-SUFFIX,gfx.ms,节点选择", "DOMAIN-SUFFIX,ggpht.com,节点选择", "DOMAIN-SUFFIX,ghostnoteapp.com,节点选择", "DOMAIN-SUFFIX,git.io,节点选择", "DOMAIN-KEYWORD,github,节点选择", "DOMAIN-SUFFIX,globalsign.com,节点选择", "DOMAIN-SUFFIX,gmodules.com,节点选择", "DOMAIN-SUFFIX,godaddy.com,节点选择", "DOMAIN-SUFFIX,golang.org,节点选择", "DOMAIN-SUFFIX,gongm.in,节点选择", "DOMAIN-SUFFIX,goo.gl,节点选择", "DOMAIN-SUFFIX,goodreaders.com,节点选择", "DOMAIN-SUFFIX,goodreads.com,节点选择", "DOMAIN-SUFFIX,gravatar.com,节点选择", "DOMAIN-SUFFIX,gstatic.com,节点选择", "DOMAIN-SUFFIX,gvt0.com,节点选择", "DOMAIN-SUFFIX,hockeyapp.net,节点选择", "DOMAIN-SUFFIX,hotmail.com,节点选择", "DOMAIN-SUFFIX,icons8.com,节点选择", "DOMAIN-SUFFIX,ifixit.com,节点选择", "DOMAIN-SUFFIX,ift.tt,节点选择", "DOMAIN-SUFFIX,ifttt.com,节点选择", "DOMAIN-SUFFIX,iherb.com,节点选择", "DOMAIN-SUFFIX,imageshack.us,节点选择", "DOMAIN-SUFFIX,img.ly,节点选择", "DOMAIN-SUFFIX,imgur.com,节点选择", "DOMAIN-SUFFIX,imore.com,节点选择", "DOMAIN-SUFFIX,instapaper.com,节点选择", "DOMAIN-SUFFIX,ipn.li,节点选择", "DOMAIN-SUFFIX,is.gd,节点选择", "DOMAIN-SUFFIX,issuu.com,节点选择", "DOMAIN-SUFFIX,itgonglun.com,节点选择", "DOMAIN-SUFFIX,itun.es,节点选择", "DOMAIN-SUFFIX,ixquick.com,节点选择", "DOMAIN-SUFFIX,j.mp,节点选择", "DOMAIN-SUFFIX,js.revsci.net,节点选择", "DOMAIN-SUFFIX,jshint.com,节点选择", "DOMAIN-SUFFIX,jtvnw.net,节点选择", "DOMAIN-SUFFIX,justgetflux.com,节点选择", "DOMAIN-SUFFIX,kat.cr,节点选择", "DOMAIN-SUFFIX,klip.me,节点选择", "DOMAIN-SUFFIX,libsyn.com,节点选择", "DOMAIN-SUFFIX,linkedin.com,节点选择", "DOMAIN-SUFFIX,line-apps.com,节点选择", "DOMAIN-SUFFIX,linode.com,节点选择", "DOMAIN-SUFFIX,lithium.com,节点选择", "DOMAIN-SUFFIX,littlehj.com,节点选择", "DOMAIN-SUFFIX,live.com,节点选择", "DOMAIN-SUFFIX,live.net,节点选择", "DOMAIN-SUFFIX,livefilestore.com,节点选择", "DOMAIN-SUFFIX,llnwd.net,节点选择", "DOMAIN-SUFFIX,macid.co,节点选择", "DOMAIN-SUFFIX,macromedia.com,节点选择", "DOMAIN-SUFFIX,macrumors.com,节点选择", "DOMAIN-SUFFIX,mashable.com,节点选择", "DOMAIN-SUFFIX,mathjax.org,节点选择", "DOMAIN-SUFFIX,medium.com,节点选择", "DOMAIN-SUFFIX,mega.co.nz,节点选择", "DOMAIN-SUFFIX,mega.nz,节点选择", "DOMAIN-SUFFIX,megaupload.com,节点选择", "DOMAIN-SUFFIX,microsofttranslator.com,节点选择", "DOMAIN-SUFFIX,mindnode.com,节点选择", "DOMAIN-SUFFIX,mobile01.com,节点选择", "DOMAIN-SUFFIX,modmyi.com,节点选择", "DOMAIN-SUFFIX,msedge.net,节点选择", "DOMAIN-SUFFIX,myfontastic.com,节点选择", "DOMAIN-SUFFIX,name.com,节点选择", "DOMAIN-SUFFIX,nextmedia.com,节点选择", "DOMAIN-SUFFIX,nsstatic.net,节点选择", "DOMAIN-SUFFIX,nssurge.com,节点选择", "DOMAIN-SUFFIX,nyt.com,节点选择", "DOMAIN-SUFFIX,nytimes.com,节点选择", "DOMAIN-SUFFIX,omnigroup.com,节点选择", "DOMAIN-SUFFIX,onedrive.com,节点选择", "DOMAIN-SUFFIX,onenote.com,节点选择", "DOMAIN-SUFFIX,ooyala.com,节点选择", "DOMAIN-SUFFIX,openvpn.net,节点选择", "DOMAIN-SUFFIX,openwrt.org,节点选择", "DOMAIN-SUFFIX,orkut.com,节点选择", "DOMAIN-SUFFIX,osxdaily.com,节点选择", "DOMAIN-SUFFIX,outlook.com,节点选择", "DOMAIN-SUFFIX,ow.ly,节点选择", "DOMAIN-SUFFIX,paddleapi.com,节点选择", "DOMAIN-SUFFIX,parallels.com,节点选择", "DOMAIN-SUFFIX,parse.com,节点选择", "DOMAIN-SUFFIX,pdfexpert.com,节点选择", "DOMAIN-SUFFIX,periscope.tv,节点选择", "DOMAIN-SUFFIX,pinboard.in,节点选择", "DOMAIN-SUFFIX,pinterest.com,节点选择", "DOMAIN-SUFFIX,pixelmator.com,节点选择", "DOMAIN-SUFFIX,pixiv.net,节点选择", "DOMAIN-SUFFIX,playpcesor.com,节点选择", "DOMAIN-SUFFIX,playstation.com,节点选择", "DOMAIN-SUFFIX,playstation.com.hk,节点选择", "DOMAIN-SUFFIX,playstation.net,节点选择", "DOMAIN-SUFFIX,playstationnetwork.com,节点选择", "DOMAIN-SUFFIX,pushwoosh.com,节点选择", "DOMAIN-SUFFIX,rime.im,节点选择", "DOMAIN-SUFFIX,servebom.com,节点选择", "DOMAIN-SUFFIX,sfx.ms,节点选择", "DOMAIN-SUFFIX,shadowsocks.org,节点选择", "DOMAIN-SUFFIX,sharethis.com,节点选择", "DOMAIN-SUFFIX,shazam.com,节点选择", "DOMAIN-SUFFIX,skype.com,节点选择", "DOMAIN-SUFFIX,smartdns.com,节点选择", "DOMAIN-SUFFIX,smartmailcloud.com,节点选择", "DOMAIN-SUFFIX,sndcdn.com,节点选择", "DOMAIN-SUFFIX,sony.com,节点选择", "DOMAIN-SUFFIX,soundcloud.com,节点选择", "DOMAIN-SUFFIX,sourceforge.net,节点选择", "DOMAIN-SUFFIX,spotify.com,节点选择", "DOMAIN-SUFFIX,squarespace.com,节点选择", "DOMAIN-SUFFIX,sstatic.net,节点选择", "DOMAIN-SUFFIX,st.luluku.pw,节点选择", "DOMAIN-SUFFIX,stackoverflow.com,节点选择", "DOMAIN-SUFFIX,startpage.com,节点选择", "DOMAIN-SUFFIX,staticflickr.com,节点选择", "DOMAIN-SUFFIX,steamcommunity.com,节点选择", "DOMAIN-SUFFIX,symauth.com,节点选择", "DOMAIN-SUFFIX,symcb.com,节点选择", "DOMAIN-SUFFIX,symcd.com,节点选择", "DOMAIN-SUFFIX,tapbots.com,节点选择", "DOMAIN-SUFFIX,tapbots.net,节点选择", "DOMAIN-SUFFIX,tdesktop.com,节点选择", "DOMAIN-SUFFIX,techcrunch.com,节点选择", "DOMAIN-SUFFIX,techsmith.com,节点选择", "DOMAIN-SUFFIX,thepiratebay.org,节点选择", "DOMAIN-SUFFIX,theverge.com,节点选择", "DOMAIN-SUFFIX,time.com,节点选择", "DOMAIN-SUFFIX,timeinc.net,节点选择", "DOMAIN-SUFFIX,tiny.cc,节点选择", "DOMAIN-SUFFIX,tinypic.com,节点选择", "DOMAIN-SUFFIX,tmblr.co,节点选择", "DOMAIN-SUFFIX,todoist.com,节点选择", "DOMAIN-SUFFIX,trello.com,节点选择", "DOMAIN-SUFFIX,trustasiassl.com,节点选择", "DOMAIN-SUFFIX,tumblr.co,节点选择", "DOMAIN-SUFFIX,tumblr.com,节点选择", "DOMAIN-SUFFIX,tweetdeck.com,节点选择", "DOMAIN-SUFFIX,tweetmarker.net,节点选择", "DOMAIN-SUFFIX,twitch.tv,节点选择", "DOMAIN-SUFFIX,txmblr.com,节点选择", "DOMAIN-SUFFIX,typekit.net,节点选择", "DOMAIN-SUFFIX,ubertags.com,节点选择", "DOMAIN-SUFFIX,ublock.org,节点选择", "DOMAIN-SUFFIX,ubnt.com,节点选择", "DOMAIN-SUFFIX,ulyssesapp.com,节点选择", "DOMAIN-SUFFIX,urchin.com,节点选择", "DOMAIN-SUFFIX,usertrust.com,节点选择", "DOMAIN-SUFFIX,v.gd,节点选择", "DOMAIN-SUFFIX,v2ex.com,节点选择", "DOMAIN-SUFFIX,vimeo.com,节点选择", "DOMAIN-SUFFIX,vimeocdn.com,节点选择", "DOMAIN-SUFFIX,vine.co,节点选择", "DOMAIN-SUFFIX,vivaldi.com,节点选择", "DOMAIN-SUFFIX,vox-cdn.com,节点选择", "DOMAIN-SUFFIX,vsco.co,节点选择", "DOMAIN-SUFFIX,vultr.com,节点选择", "DOMAIN-SUFFIX,w.org,节点选择", "DOMAIN-SUFFIX,w3schools.com,节点选择", "DOMAIN-SUFFIX,webtype.com,节点选择", "DOMAIN-SUFFIX,wikiwand.com,节点选择", "DOMAIN-SUFFIX,wikileaks.org,节点选择", "DOMAIN-SUFFIX,wikimedia.org,节点选择", "DOMAIN-SUFFIX,wikipedia.com,节点选择", "DOMAIN-SUFFIX,wikipedia.org,节点选择", "DOMAIN-SUFFIX,windows.com,节点选择", "DOMAIN-SUFFIX,windows.net,节点选择", "DOMAIN-SUFFIX,wire.com,节点选择", "DOMAIN-SUFFIX,wordpress.com,节点选择", "DOMAIN-SUFFIX,workflowy.com,节点选择", "DOMAIN-SUFFIX,wp.com,节点选择", "DOMAIN-SUFFIX,wsj.com,节点选择", "DOMAIN-SUFFIX,wsj.net,节点选择", "DOMAIN-SUFFIX,xda-developers.com,节点选择", "DOMAIN-SUFFIX,xeeno.com,节点选择", "DOMAIN-SUFFIX,xiti.com,节点选择", "DOMAIN-SUFFIX,yahoo.com,节点选择", "DOMAIN-SUFFIX,yimg.com,节点选择", "DOMAIN-SUFFIX,ying.com,节点选择", "DOMAIN-SUFFIX,yoyo.org,节点选择", "DOMAIN-SUFFIX,ytimg.com,节点选择", "DOMAIN-SUFFIX,telegra.ph,节点选择", "DOMAIN-SUFFIX,telegram.org,节点选择", "IP-CIDR,91.108.4.0/22,节点选择,no-resolve", "IP-CIDR,91.108.8.0/21,节点选择,no-resolve", "IP-CIDR,91.108.16.0/22,节点选择,no-resolve", "IP-CIDR,91.108.56.0/22,节点选择,no-resolve", "IP-CIDR,149.154.160.0/20,节点选择,no-resolve", "IP-CIDR6,2001:67c:4e8::/48,节点选择,no-resolve", "IP-CIDR6,2001:b28:f23d::/48,节点选择,no-resolve", "IP-CIDR6,2001:b28:f23f::/48,节点选择,no-resolve", "IP-CIDR,120.232.181.162/32,节点选择,no-resolve", "IP-CIDR,120.241.147.226/32,节点选择,no-resolve", "IP-CIDR,120.253.253.226/32,节点选择,no-resolve", "IP-CIDR,120.253.255.162/32,节点选择,no-resolve", "IP-CIDR,120.253.255.34/32,节点选择,no-resolve", "IP-CIDR,120.253.255.98/32,节点选择,no-resolve", "IP-CIDR,180.163.150.162/32,节点选择,no-resolve", "IP-CIDR,180.163.150.34/32,节点选择,no-resolve", "IP-CIDR,180.163.151.162/32,节点选择,no-resolve", "IP-CIDR,180.163.151.34/32,节点选择,no-resolve", "IP-CIDR,203.208.39.0/24,节点选择,no-resolve", "IP-CIDR,203.208.40.0/24,节点选择,no-resolve", "IP-CIDR,203.208.41.0/24,节点选择,no-resolve", "IP-CIDR,203.208.43.0/24,节点选择,no-resolve", "IP-CIDR,203.208.50.0/24,节点选择,no-resolve", "IP-CIDR,220.181.174.162/32,节点选择,no-resolve", "IP-CIDR,220.181.174.226/32,节点选择,no-resolve", "IP-CIDR,220.181.174.34/32,节点选择,no-resolve", "DOMAIN,injections.adguard.org,DIRECT", "DOMAIN,local.adguard.org,DIRECT", "DOMAIN-SUFFIX,local,DIRECT", "IP-CIDR,127.0.0.0/8,DIRECT", "IP-CIDR,172.16.0.0/12,DIRECT", "IP-CIDR,192.168.0.0/16,DIRECT", "IP-CIDR,10.0.0.0/8,DIRECT", "IP-CIDR,17.0.0.0/8,DIRECT", "IP-CIDR,100.64.0.0/10,DIRECT", "IP-CIDR,224.0.0.0/4,DIRECT", "IP-CIDR6,fe80::/10,DIRECT", "DOMAIN-SUFFIX,cn,DIRECT", "DOMAIN-KEYWORD,-cn,DIRECT", "GEOIP,CN,DIRECT", "MATCH,节点选择"];
 var DNS = {"default-nameserver": ["223.5.5.5", "119.29.29.29", "114.114.114.114"], "direct-nameserver": ["223.5.5.5", "119.29.29.29"], "enable": true, "enhanced-mode": "fake-ip", "fake-ip-filter": ["*.lan", "*.local", "time.*.com", "ntp.*.com", "+.msftconnecttest.com", "+.msftncsi.com"], "fake-ip-range": "198.18.0.1/16", "ipv6": false, "nameserver": ["https://dns.google/dns-query", "https://cloudflare-dns.com/dns-query"], "nameserver-policy": {"geosite:cn": ["223.5.5.5", "119.29.29.29"], "geosite:geolocation-!cn": ["https://dns.google/dns-query", "https://cloudflare-dns.com/dns-query"]}, "proxy-server-nameserver": ["223.5.5.5", "119.29.29.29", "114.114.114.114"], "respect-rules": true, "use-hosts": true};
-var TITLE = "日本家宽";
-var KANTO = ["Tokyo","Kanagawa","Chiba","Saitama"];
-var INFO_KEYS = ["剩余","到期","官网","套餐","流量","过期","重置","订阅","公告","客服","续费","邀请","返利","工单"];
-var REGION_KEYS = {
-  "日本": ["日本","东京","大阪","tokyo","japan","🇯🇵"],
-  "新加坡": ["新加坡","狮城","singapore","🇸🇬"],
-  "香港": ["香港","hong kong","🇭🇰"],
-  "美国": ["美国","洛杉矶","圣何塞","西雅图","america","🇺🇸"],
-  "台湾": ["台湾","台北","taiwan","🇹🇼"]
-};
-var REGION_CODES = { "日本":"JP", "新加坡":"SG", "香港":"HK", "美国":"US", "台湾":"TW" };
-var FRONT_MAX = 8;
-var KEEP_MAX = 6;
-var KEEP_FILES_MAX = 5;
-var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
+</script>
+<script>
+"use strict";
+
+/* ==================== 常量 ==================== */
+const TITLE = "日本家宽";
+const KANTO = ["Tokyo", "Kanagawa", "Chiba", "Saitama"];
+const INFO_KEYS = ["剩余", "到期", "官网", "套餐", "流量", "过期", "重置", "订阅", "公告", "客服", "续费", "邀请", "返利", "工单"];
+/* 地区匹配：节点名含关键词，或含独立的两位地区码 */
+const REGIONS = Object.fromEntries([
+  ["日本", "JP", ["日本", "东京", "大阪", "tokyo", "japan", "🇯🇵"]],
+  ["新加坡", "SG", ["新加坡", "狮城", "singapore", "🇸🇬"]],
+  ["香港", "HK", ["香港", "hong kong", "🇭🇰"]],
+  ["美国", "US", ["美国", "洛杉矶", "圣何塞", "西雅图", "america", "🇺🇸"]],
+  ["台湾", "TW", ["台湾", "台北", "taiwan", "🇹🇼"]]
+].map(([name, code, keys]) =>
+  [name, { keys, code: new RegExp("(^|[^A-Za-z])" + code + "([^A-Za-z]|$)") }]));
+
+const FRONT_MAX = 8, KEEP_MAX = 6, KEEP_FILES_MAX = 5;
+/* 存活底线 */
+const SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
 /* 在线时长分档（清单 Uptime 列单位毫秒）：≥30天 → ≥7天 → ≥1天 → <1天，自动放宽凑满 6 条 */
-var UPTIME_DAY_MS = 24 * 60 * 60 * 1000;
-var UPTIME_TIER_MS = [30 * UPTIME_DAY_MS, 7 * UPTIME_DAY_MS, 1 * UPTIME_DAY_MS];
-var HOME_WANT = 6, SUBSTITUTE_WANT = 6;
+const UPTIME_DAY_MS = 24 * 60 * 60 * 1000;
+const UPTIME_TIER_MS = [30 * UPTIME_DAY_MS, 7 * UPTIME_DAY_MS, 1 * UPTIME_DAY_MS];
+const HOME_WANT = 6, SUBSTITUTE_WANT = 6;
+const CANDIDATE_MAX = 60;
+const PURITY_CONCURRENCY = 6, PURITY_TIMEOUT_MS = 8000;
 
-var state = {
+/* ==================== 页面状态（只在内存里） ==================== */
+const state = {
   rows: null, candidates: [], relaxed: false,
-  front: [], allProxies: null, selectable: [],
+  front: [], selectable: [],
   regionFilter: "全部", searchQuery: "",
-  keepFiles: [], keepFileSeq: 0, keepAll: [], keep: [], keepRenames: {},
-  homeNodes: null, yamlText: null, purityCache: {}
+  keepFiles: [], keepFileSeq: 0, keepAll: [], keep: [], keepRenames: new Map(),
+  yamlText: null, purityCache: new Map(),
+  busy: false
 };
 
-function $(id){ return document.getElementById(id); }
+/* ==================== 通用工具 ==================== */
+const $ = id => document.getElementById(id);
+const ESC_MAP = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ESC_MAP[c]);
+const toInt = s => parseInt(s, 10) || 0;
+const byScoreDesc = (a, b) => toInt(b.Score) - toInt(a.Score);
+
 function setStatus(id, msg, kind){
-  var el = $(id);
+  const el = $(id);
   el.textContent = msg;
   el.className = "status show" + (kind ? " " + kind : "");
 }
-function esc(s){
-  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
-    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
-  });
-}
-function toInt(s){ var n = parseInt(s, 10); return isNaN(n) ? 0 : n; }
-function uptimeMs(row){
-  if (!row) return 0;
-  var keys = Object.keys(row);
-  for (var i = 0; i < keys.length; i++){
-    if (keys[i].trim().toLowerCase() === "uptime") return toInt(row[keys[i]]);
-  }
-  return 0;
-}
-function uptimeDays(row){ return Math.floor(uptimeMs(row) / UPTIME_DAY_MS); }
-function uptimeTier(row){
-  var ms = uptimeMs(row);
-  for (var i = 0; i < UPTIME_TIER_MS.length; i++)
-    if (ms >= UPTIME_TIER_MS[i]) return i;
-  return UPTIME_TIER_MS.length; /* <1天 */
-}
-function uptimeTierSummary(cands){
-  var counts = [0, 0, 0];
-  cands.forEach(function(c){
-    var tier = uptimeTier(c);
-    for (var i = tier; i < counts.length; i++) counts[i]++;
-  });
-  return "在线≥30天" + counts[0] + "个、≥7天" + counts[1] + "个、≥1天" + counts[2] + "个";
-}
+function hideStatus(id){ $(id).className = "status"; }
 function readFile(file){
-  return new Promise(function(resolve, reject){
-    var r = new FileReader();
-    r.onload = function(){ resolve(String(r.result || "")); };
-    r.onerror = function(){ reject(new Error("文件读取失败")); };
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result || ""));
+    r.onerror = () => reject(new Error("文件读取失败"));
     r.readAsText(file);
   });
 }
-function refreshGenerate(){
-  var ready = state.rows && state.front.length >= 1 && state.front.length <= FRONT_MAX &&
-    validateKeepNames().ok;
-  $("generate").disabled = !ready;
-  $("step1").classList.toggle("done", !!state.rows);
-  $("step2").classList.toggle("done", state.front.length >= 1);
-}
-function invalidateResult(){
-  state.yamlText = null; state.homeNodes = null;
-  $("result").hidden = true;
-  if ($("generate").textContent !== "生成中…") $("generate").textContent = "一键生成";
+/* 在一组按钮里只高亮 active 那一个 */
+function highlight(container, active){
+  container.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === active));
 }
 
-/* ---------- 步骤 1：清单 ---------- */
+/* ==================== 在线时长 ==================== */
+/* 排序时会反复读取同一行，解析结果按行缓存 */
+const uptimeCache = new WeakMap();
+function uptimeMs(row){
+  let ms = uptimeCache.get(row);
+  if (ms === undefined){
+    const key = Object.keys(row).find(k => k.trim().toLowerCase() === "uptime");
+    ms = key === undefined ? 0 : toInt(row[key]);
+    uptimeCache.set(row, ms);
+  }
+  return ms;
+}
+const uptimeDays = row => Math.floor(uptimeMs(row) / UPTIME_DAY_MS);
+function uptimeTier(row){
+  const ms = uptimeMs(row);
+  const i = UPTIME_TIER_MS.findIndex(min => ms >= min);
+  return i === -1 ? UPTIME_TIER_MS.length /* <1天 */ : i;
+}
+function uptimeTierSummary(cands){
+  const tiers = cands.map(uptimeTier);
+  const n = UPTIME_TIER_MS.map((_, i) => tiers.filter(t => t <= i).length);
+  return "在线≥30天" + n[0] + "个、≥7天" + n[1] + "个、≥1天" + n[2] + "个";
+}
+
+/* ==================== 步骤 1：清单 ==================== */
 function parseCSV(text){
-  var lines = text.split(/\r\n|\r|\n/).filter(function(ln){ return ln.charAt(0) !== "*"; });
-  var src = lines.join("\n");
-  var rows = [], row = [], field = "", inQ = false, i, c;
-  for (i = 0; i < src.length; i++){
-    c = src.charAt(i);
+  const src = text.split(/\r\n|\r|\n/).filter(ln => ln.charAt(0) !== "*").join("\n");
+  /* 只在引号/逗号/换行处停下，中间整段截取（配置列是很长的 base64） */
+  const special = /[",\n]/g;
+  let rows = [], row = [], field = "", inQ = false, pos = 0, m;
+  while ((m = special.exec(src))){
+    const c = m[0], at = m.index;
+    field += src.slice(pos, at);
+    pos = at + 1;
     if (inQ){
-      if (c === '"'){
-        if (src.charAt(i + 1) === '"'){ field += '"'; i++; }
-        else inQ = false;
-      } else field += c;
-    } else if (c === '"'){ inQ = true; }
-    else if (c === ","){ row.push(field); field = ""; }
-    else if (c === "\n"){ row.push(field); field = ""; rows.push(row); row = []; }
-    else field += c;
+      if (c !== '"') field += c;
+      else if (src.charAt(pos) === '"'){ field += '"'; special.lastIndex = ++pos; }
+      else inQ = false;
+    } else if (c === '"'){
+      inQ = true;
+    } else {
+      row.push(field); field = "";
+      if (c === "\n"){ rows.push(row); row = []; }
+    }
   }
+  field += src.slice(pos);
   if (field !== "" || row.length){ row.push(field); rows.push(row); }
-  rows = rows.filter(function(r){ return r.length > 1; });
+
+  rows = rows.filter(r => r.length > 1);
   if (!rows.length) return [];
-  var head = rows[0].map(function(h){ return h.replace(/^#/, "").trim(); });
-  var out = [];
-  for (i = 1; i < rows.length; i++){
-    var obj = {};
-    head.forEach(function(h, j){ obj[h] = rows[i][j] != null ? rows[i][j] : ""; });
-    if (obj.IP) out.push(obj);
-  }
-  return out;
+  const head = rows[0].map(h => h.replace(/^#/, "").trim());
+  return rows.slice(1).map(cells => {
+    const obj = {};
+    head.forEach((h, j) => { obj[h] = cells[j] != null ? cells[j] : ""; });
+    return obj;
+  }).filter(obj => obj.IP);
 }
+
+function passesBaseline(row){
+  const ping = toInt(row.Ping);
+  return toInt(row.Score) >= SCORE_MIN &&
+    toInt(row.NumVpnSessions) <= SESSIONS_MAX &&
+    toInt(row.Speed) >= SPEED_MIN &&
+    !(ping && ping > PING_MAX);
+}
+/* 日本节点 → 排除 public-vpn / Academic → 存活底线 → 同 IP 去重。
+   在线时长不在这里卡，生成时按 30→7→1→<1天分档填充。 */
 function pickCandidates(rows, relax){
-  var best = {};
-  rows.forEach(function(row){
-    if (row.CountryShort !== "JP") return;
-    if ((row.HostName || "").indexOf("public-vpn") === 0) return;
-    if ((row.Operator || "").indexOf("Academic") !== -1) return;
-    if (!relax){
-      /* 先过其他存活底线；在线时长不在这里卡，生成时按 30→7→1→<1天分档填充 */
-      if (toInt(row.Score) < SCORE_MIN) return;
-      if (toInt(row.NumVpnSessions) > SESSIONS_MAX) return;
-      if (toInt(row.Speed) < SPEED_MIN) return;
-      var ping = toInt(row.Ping);
-      if (ping && ping > PING_MAX) return;
-    }
-    var ip = row.IP;
-    if (!best[ip]){ best[ip] = row; return; }
-    if (relax){
-      if (toInt(row.Score) > toInt(best[ip].Score)) best[ip] = row;
-    } else if (uptimeTier(row) < uptimeTier(best[ip]) ||
-        (uptimeTier(row) === uptimeTier(best[ip]) &&
-         toInt(row.Score) > toInt(best[ip].Score))){
-      best[ip] = row;
-    }
-  });
-  return Object.keys(best).map(function(k){ return best[k]; })
-    .sort(function(a, b){
-      if (!relax){
-        var tierDiff = uptimeTier(a) - uptimeTier(b);
-        if (tierDiff) return tierDiff;
-      }
-      return toInt(b.Score) - toInt(a.Score);
-    })
-    .slice(0, 60);
+  const compare = relax ? byScoreDesc
+    : (a, b) => (uptimeTier(a) - uptimeTier(b)) || byScoreDesc(a, b);
+  const best = new Map();
+  for (const row of rows){
+    if (row.CountryShort !== "JP") continue;
+    if ((row.HostName || "").startsWith("public-vpn")) continue;
+    if ((row.Operator || "").includes("Academic")) continue;
+    if (!relax && !passesBaseline(row)) continue;
+    const prev = best.get(row.IP);
+    if (!prev || compare(row, prev) < 0) best.set(row.IP, row);
+  }
+  return [...best.values()].sort(compare).slice(0, CANDIDATE_MAX);
 }
-$("listFile").addEventListener("change", function(e){
-  var f = e.target.files[0]; if (!f) return;
-  readFile(f).then(function(text){
-    var rows = parseCSV(text);
+
+async function onListFile(e){
+  const f = e.target.files[0]; if (!f) return;
+  if (state.busy){
+    setStatus("listStatus", "正在生成中，这份清单没有载入；等生成结束后再重新选择清单。", "warn");
+    return;
+  }
+  /* 换新清单先作废旧结果，避免下载到上一份配置 */
+  invalidateResult();
+  hideStatus("genStatus");
+  $("relaxBtn").hidden = true;
+  try {
+    const rows = parseCSV(await readFile(f));
     if (!rows.length || !rows[0].CountryShort){
-      state.rows = null;
+      state.rows = null; state.candidates = [];
       setStatus("listStatus", "没解析出清单内容。确认选的是 vpngate.net 下载的 CSV List 文件（不是网页另存）。", "err");
       refreshGenerate(); return;
     }
     state.rows = rows; state.relaxed = false;
     state.candidates = pickCandidates(rows, false);
-    var jp = rows.filter(function(r){ return r.CountryShort === "JP"; }).length;
+    const jp = rows.filter(r => r.CountryShort === "JP").length;
     if (!state.candidates.length){
       setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，其中日本 " + jp +
         " 个，但没有一个过存活底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15）。建议换一份新鲜清单，或在第 3 步放宽底线重筛。", "warn");
@@ -506,547 +508,518 @@ $("listFile").addEventListener("change", function(e){
         "，生成时按在线≥30天→≥7天→≥1天自动放宽凑满6条）。", "ok");
     }
     refreshGenerate();
-  }).catch(function(err){ setStatus("listStatus", err.message, "err"); });
-});
+  } catch (err){
+    setStatus("listStatus", err.message, "err");
+  }
+}
 
-/* ---------- 步骤 2：订阅 ---------- */
-$("tabLink").addEventListener("click", function(){
-  $("tabLink").classList.add("on"); $("tabYaml").classList.remove("on");
-  $("paneLink").hidden = false; $("paneYaml").hidden = true;
-});
-$("tabYaml").addEventListener("click", function(){
-  $("tabYaml").classList.add("on"); $("tabLink").classList.remove("on");
-  $("paneYaml").hidden = false; $("paneLink").hidden = true;
-});
+/* ==================== 步骤 2：订阅与前置节点 ==================== */
+function showTab(isLink){
+  $("tabLink").classList.toggle("on", isLink);
+  $("tabYaml").classList.toggle("on", !isLink);
+  $("paneLink").hidden = !isLink;
+  $("paneYaml").hidden = isLink;
+}
+function isSelectable(p){
+  if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
+  if (p.type === "direct" || p.type === "reject") return false;
+  return !INFO_KEYS.some(k => p.name.includes(k));
+}
+function setRegion(region){
+  state.regionFilter = region;
+  highlight($("regionTabs"), $("regionTabs").querySelector('[data-region="' + region + '"]'));
+}
 function applyAirport(text, sourceLabel){
+  if (state.busy){
+    setStatus("subStatus", "正在生成中，这次订阅没有载入；等生成结束后再重新拉取 / 上传。", "warn");
+    return;
+  }
   if (typeof jsyaml === "undefined"){
     setStatus("subStatus", "YAML 解析库没加载出来（网络问题），刷新页面再试。", "err"); return;
   }
-  var doc;
+  let doc;
   try { doc = jsyaml.load(text); }
   catch (e){
     setStatus("subStatus", "YAML 解析失败：" + e.message + "。确认拿到的是 flag=meta 的 Clash 格式订阅。", "err");
     return;
   }
-  var proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : null;
+  const proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : null;
   if (!proxies || !proxies.length){
     setStatus("subStatus", "没找到 proxies 节点列表。确认订阅是 Clash/meta 格式（链接要带 flag=meta），不是 base64 通用订阅。", "err");
     return;
   }
-  state.allProxies = proxies;
   state.selectable = proxies.filter(isSelectable);
-  state.regionFilter = "全部"; state.searchQuery = "";
+  state.front = [];
+  state.searchQuery = "";
   $("frontSearch").value = "";
-  Array.prototype.forEach.call($("regionTabs").querySelectorAll("button"), function(b){
-    b.classList.toggle("on", b.getAttribute("data-region") === "全部");
-  });
+  setRegion("全部");
   invalidateResult();
+  $("frontPick").hidden = !state.selectable.length;
   if (!state.selectable.length){
-    state.front = [];
-    $("frontPick").hidden = true;
     setStatus("subStatus", sourceLabel + "共 " + proxies.length +
       " 条节点，但全是剩余流量 / 到期 / 官网这类信息节点，没有可勾选的前置。确认订阅没过期、格式是 flag=meta。", "err");
-    refreshGenerate(); return;
+  } else {
+    renderFrontPick(); updateFrontCount();
+    setStatus("subStatus", sourceLabel + "共 " + proxies.length + " 条节点，可选 " +
+      state.selectable.length + " 条（信息节点已排除）。没有默认勾选，请在下面自己勾选 1~" +
+      FRONT_MAX + " 条前置（建议日本节点），没选不能生成。", "ok");
   }
-  state.front = [];
-  $("frontPick").hidden = false;
-  renderFrontPick(); updateFrontCount();
-  setStatus("subStatus", sourceLabel + "共 " + proxies.length + " 条节点，可选 " +
-    state.selectable.length + " 条（信息节点已排除）。没有默认勾选，请在下面自己勾选 1~" +
-    FRONT_MAX + " 条前置（建议日本节点），没选不能生成。", "ok");
   refreshGenerate();
 }
-function isSelectable(p){
-  if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
-  if (p.type === "direct" || p.type === "reject") return false;
-  return !INFO_KEYS.some(function(k){ return p.name.indexOf(k) !== -1; });
+async function fetchSubscription(){
+  let url = $("subUrl").value.trim();
+  if (!/^https?:\/\//i.test(url)){
+    setStatus("subStatus", "先粘贴完整的订阅链接（http/https 开头）。", "err"); return;
+  }
+  if (!/[?&]flag=/.test(url)){
+    url += (url.includes("?") ? "&" : "?") + "flag=meta";
+  }
+  const btn = $("fetchSub");
+  btn.disabled = true; btn.textContent = "拉取中…";
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error("机场返回 HTTP " + resp.status);
+    applyAirport(await resp.text(), "订阅拉取成功，");
+  } catch (err){
+    setStatus("subStatus", "浏览器直连拉取失败（" + err.message +
+      "）。多半是机场不允许跨域，改用右边「上传 / 粘贴 YAML」：在电脑或手机浏览器打开订阅链接（记得加 &flag=meta），把内容存成 airport.yaml 再选进来。", "err");
+  } finally {
+    btn.disabled = false; btn.textContent = "拉取订阅";
+  }
 }
-function regionMatch(name, region){
+async function onAirportFile(e){
+  const f = e.target.files[0]; if (!f) return;
+  try { applyAirport(await readFile(f), "文件解析成功，"); }
+  catch (err){ setStatus("subStatus", err.message, "err"); }
+}
+function onParseYaml(){
+  const text = $("airportText").value.trim();
+  if (!text){ setStatus("subStatus", "先把 airport.yaml 内容粘贴进来。", "err"); return; }
+  applyAirport(text, "粘贴内容解析成功，");
+}
+
+function regionMatch(name, lower, region){
   if (region === "全部") return true;
-  var lower = name.toLowerCase();
-  if (REGION_KEYS[region].some(function(k){ return lower.indexOf(k) !== -1; })) return true;
-  return new RegExp("(^|[^A-Za-z])" + REGION_CODES[region] + "([^A-Za-z]|$)").test(name);
+  const { keys, code } = REGIONS[region];
+  return keys.some(k => lower.includes(k)) || code.test(name);
 }
 function renderFrontPick(){
-  var q = state.searchQuery.trim().toLowerCase();
-  var items = [];
-  state.selectable.forEach(function(p, i){
-    if (!regionMatch(p.name, state.regionFilter)) return;
-    if (q && p.name.toLowerCase().indexOf(q) === -1) return;
-    items.push({ p: p, i: i });
+  const q = state.searchQuery.trim().toLowerCase();
+  const html = [];
+  state.selectable.forEach((p, i) => {
+    const lower = p.name.toLowerCase();
+    if (!regionMatch(p.name, lower, state.regionFilter)) return;
+    if (q && !lower.includes(q)) return;
+    const sel = state.front.includes(p);
+    html.push('<label' + (sel ? ' class="sel"' : "") +
+      '><input type="checkbox" class="frontPickBox" value="' + i + '"' +
+      (sel ? " checked" : "") + (state.busy ? " disabled" : "") + "><span>" + esc(p.name) + "</span></label>");
   });
-  $("frontPickList").innerHTML = items.length ? items.map(function(it){
-    var sel = state.front.indexOf(it.p) !== -1;
-    return '<label' + (sel ? ' class="sel"' : "") +
-      '><input type="checkbox" class="frontPickBox" value="' + it.i + '"' +
-      (sel ? " checked" : "") + "><span>" + esc(it.p.name) + "</span></label>";
-  }).join("") : '<div class="empty">没有符合的节点，换个关键词或地区试试。</div>';
+  $("frontPickList").innerHTML = html.join("") ||
+    '<div class="empty">没有符合的节点，换个关键词或地区试试。</div>';
 }
-function updateFrontCount(msg, kind){
-  var el = $("frontCount"), n = state.front.length;
-  if (msg){ el.textContent = msg; el.className = "pickCount " + (kind || "warn"); return; }
-  if (!n){
+function updateFrontCount(msg){
+  const el = $("frontCount"), n = state.front.length;
+  if (msg){
+    el.textContent = msg;
+    el.className = "pickCount warn";
+  } else if (!n){
     el.textContent = "还没选前置节点：请至少勾选 1 条（最多 " + FRONT_MAX + " 条），没选不能生成。";
     el.className = "pickCount err";
   } else {
     el.textContent = "已选 " + n + " 条（最多 " + FRONT_MAX + " 条）：" +
-      state.front.map(function(p){ return p.name; }).join("、");
+      state.front.map(p => p.name).join("、");
     el.className = "pickCount";
   }
 }
-$("frontPickList").addEventListener("change", function(e){
-  var box = e.target;
-  if (!box.classList || !box.classList.contains("frontPickBox")) return;
-  var p = state.selectable[parseInt(box.value, 10)];
+function onFrontToggle(e){
+  if (state.busy){ renderFrontPick(); return; }
+  const box = e.target;
+  if (!box.classList.contains("frontPickBox")) return;
+  const p = state.selectable[Number(box.value)];
   if (!p) return;
   if (box.checked){
     if (state.front.length >= FRONT_MAX){
       box.checked = false;
       updateFrontCount("最多选 " + FRONT_MAX + " 条前置，先取消一条再选（现在已选 " +
-        state.front.length + " 条）。", "warn");
+        state.front.length + " 条）。");
       return;
     }
-    if (state.front.indexOf(p) === -1) state.front.push(p);
+    if (!state.front.includes(p)) state.front.push(p);
   } else {
-    state.front = state.front.filter(function(x){ return x !== p; });
+    state.front = state.front.filter(x => x !== p);
   }
   box.parentNode.classList.toggle("sel", box.checked);
   invalidateResult(); updateFrontCount(); refreshGenerate();
-});
-$("frontSearch").addEventListener("input", function(e){
-  state.searchQuery = e.target.value; renderFrontPick();
-});
-$("regionTabs").addEventListener("click", function(e){
-  var btn = e.target.closest ? e.target.closest("button[data-region]") : null;
-  if (!btn) return;
-  state.regionFilter = btn.getAttribute("data-region");
-  Array.prototype.forEach.call($("regionTabs").querySelectorAll("button"), function(b){
-    b.classList.toggle("on", b === btn);
-  });
-  renderFrontPick();
-});
-$("clearPick").addEventListener("click", function(){
+}
+function clearFront(){
+  if (state.busy) return;
   state.front = []; invalidateResult();
   renderFrontPick(); updateFrontCount(); refreshGenerate();
-});
-$("fetchSub").addEventListener("click", function(){
-  var url = $("subUrl").value.trim();
-  if (!/^https?:\/\//i.test(url)){
-    setStatus("subStatus", "先粘贴完整的订阅链接（http/https 开头）。", "err"); return;
-  }
-  if (!/[?&]flag=/.test(url)){
-    url += (url.indexOf("?") === -1 ? "?" : "&") + "flag=meta";
-  }
-  var btn = $("fetchSub");
-  btn.disabled = true; btn.textContent = "拉取中…";
-  fetch(url).then(function(resp){
-    if (!resp.ok) throw new Error("机场返回 HTTP " + resp.status);
-    return resp.text();
-  }).then(function(text){
-    applyAirport(text, "订阅拉取成功，");
-  }).catch(function(err){
-    setStatus("subStatus", "浏览器直连拉取失败（" + err.message +
-      "）。多半是机场不允许跨域，改用右边「上传 / 粘贴 YAML」：在电脑或手机浏览器打开订阅链接（记得加 &flag=meta），把内容存成 airport.yaml 再选进来。", "err");
-  }).then(function(){
-    btn.disabled = false; btn.textContent = "拉取订阅";
-  });
-});
-$("airportFile").addEventListener("change", function(e){
-  var f = e.target.files[0]; if (!f) return;
-  readFile(f).then(function(text){ applyAirport(text, "文件解析成功，"); })
-    .catch(function(err){ setStatus("subStatus", err.message, "err"); });
-});
-$("parseYaml").addEventListener("click", function(){
-  var text = $("airportText").value.trim();
-  if (!text){ setStatus("subStatus", "先把 airport.yaml 内容粘贴进来。", "err"); return; }
-  applyAirport(text, "粘贴内容解析成功，");
-});
+}
 
-/* ---------- 保留节点（可选） ---------- */
+/* ==================== 保留节点（可选） ==================== */
 function keepKey(p){
-  var server = p && p.server != null ? String(p.server).trim().toLowerCase() : "";
+  const server = p.server != null ? String(p.server).trim().toLowerCase() : "";
   return server ? "server:" + server : "name:" + String(p.name || "").trim();
 }
 function keepName(entry){
-  return Object.prototype.hasOwnProperty.call(state.keepRenames, entry.key)
-    ? state.keepRenames[entry.key] : entry.proxy.name;
+  return state.keepRenames.has(entry.key) ? state.keepRenames.get(entry.key) : entry.proxy.name;
 }
+const finalKeepName = entry => String(keepName(entry) || "").trim();
+
 function validateKeepNames(){
-  var errors = {}, messages = [], seen = {};
-  state.keep.forEach(function(entry){
-    var name = String(keepName(entry) || "").trim();
+  const errors = new Map(), seen = new Map();
+  const duplicate = name => "「" + name + "」与其他保留节点重名，请改个名字。";
+  for (const entry of state.keep){
+    const name = finalKeepName(entry);
     if (!name){
-      errors[entry.key] = "名称不能为空，改个名字或取消勾选。";
+      errors.set(entry.key, "名称不能为空，改个名字或取消勾选。");
     } else if (/^JP-0[1-6](-|$)/.test(name)){
-      errors[entry.key] = "「" + name + "」与新筛节点 JP-01~JP-06 的命名格式冲突，请改个名字（如 JP-00-…）。";
-    } else if (seen[name]){
-      errors[entry.key] = "「" + name + "」与其他保留节点重名，请改个名字。";
-      if (!errors[seen[name].key])
-        errors[seen[name].key] = "「" + name + "」与其他保留节点重名，请改个名字。";
+      errors.set(entry.key, "「" + name + "」与新筛节点 JP-01~JP-06 的命名格式冲突，请改个名字（如 JP-00-…）。");
+    } else if (seen.has(name)){
+      errors.set(entry.key, duplicate(name));
+      const first = seen.get(name).key;
+      if (!errors.has(first)) errors.set(first, duplicate(name));
     } else {
-      seen[name] = entry;
+      seen.set(name, entry);
     }
-  });
-  Object.keys(errors).forEach(function(k){
-    if (messages.indexOf(errors[k]) === -1) messages.push(errors[k]);
-  });
-  return { ok: !messages.length, errors: errors, messages: messages };
+  }
+  const messages = [...new Set(errors.values())];
+  return { ok: !messages.length, errors, messages };
 }
+/* 解析一个旧配置，取出其中的 OpenVPN 节点（文件内先去重） */
+async function loadKeepFile(file){
+  try {
+    const doc = jsyaml.load(await readFile(file));
+    const unique = new Map();
+    for (const p of (doc && Array.isArray(doc.proxies) ? doc.proxies : [])){
+      if (!p || typeof p.name !== "string" || !p.name.trim()) continue;
+      if (String(p.type || "").toLowerCase() !== "openvpn") continue;
+      const key = keepKey(p);
+      if (!unique.has(key)) unique.set(key, p);
+    }
+    return { name: file.name, proxies: [...unique.values()] };
+  } catch (error){
+    return { name: file.name, error };
+  }
+}
+/* 跨文件合并去重，已勾选的按原顺序保留 */
 function rebuildKeepAll(){
-  var prevKeys = state.keep.map(function(e){ return e.key; });
-  var byKey = {}, all = [];
-  state.keepFiles.forEach(function(file){
-    file.proxies.forEach(function(p){
-      var key = keepKey(p);
-      if (byKey[key]){
-        if (byKey[key].sources.indexOf(file.name) === -1) byKey[key].sources.push(file.name);
-        return;
-      }
-      var entry = { key: key, proxy: p, sources: [file.name] };
-      byKey[key] = entry;
-      all.push(entry);
-    });
-  });
-  state.keepAll = all;
-  state.keep = prevKeys.map(function(k){ return byKey[k]; })
-    .filter(function(e){ return !!e; });
+  const byKey = new Map();
+  for (const file of state.keepFiles){
+    for (const p of file.proxies){
+      const key = keepKey(p);
+      const entry = byKey.get(key);
+      if (!entry) byKey.set(key, { key, proxy: p, sources: [file.name] });
+      else if (!entry.sources.includes(file.name)) entry.sources.push(file.name);
+    }
+  }
+  state.keepAll = [...byKey.values()];
+  state.keep = state.keep.map(e => byKey.get(e.key)).filter(Boolean);
 }
 function renderKeepFiles(){
-  $("keepFiles").innerHTML = state.keepFiles.map(function(file){
-    return '<div class="keepFileRow"><span>' + esc(file.name) + "<small>" +
-      file.proxies.length + ' 条家宽节点</small></span>' +
-      '<button type="button" class="ghost" data-remove-keep-file="' + file.id +
-      '" aria-label="移除文件 ' + esc(file.name) + '">移除</button></div>';
-  }).join("");
-  $("keepFileLabel").textContent = state.keepFiles.length >= KEEP_FILES_MAX
+  const count = state.keepFiles.length;
+  $("keepFiles").innerHTML = state.keepFiles.map(file =>
+    '<div class="keepFileRow"><span>' + esc(file.name) + "<small>" +
+    file.proxies.length + ' 条家宽节点</small></span>' +
+    '<button type="button" class="ghost"' + (state.busy ? " disabled" : "") + ' data-remove-keep-file="' + file.id +
+    '" aria-label="移除文件 ' + esc(file.name) + '">移除</button></div>').join("");
+  $("keepFileLabel").textContent = count >= KEEP_FILES_MAX
     ? "已达 " + KEEP_FILES_MAX + " 个文件上限（移除一个后可再添加）"
     : "选择旧配置文件（可多选，最多 " + KEEP_FILES_MAX + " 个，.yml / .yaml）" +
-      (state.keepFiles.length ? " · 已添加 " + state.keepFiles.length + " 个" : "");
+      (count ? " · 已添加 " + count + " 个" : "");
   $("keepPick").hidden = !state.keepAll.length;
 }
-function renderKeepPick(){
-  var check = validateKeepNames();
-  $("keepPickList").innerHTML = state.keepAll.map(function(entry, i){
-    var sel = state.keep.indexOf(entry) !== -1;
-    var err = sel ? check.errors[entry.key] : "";
-    var meta = [];
+function renderKeepPick(check){
+  $("keepPickList").innerHTML = state.keepAll.map((entry, i) => {
+    const sel = state.keep.includes(entry);
+    const err = (sel && check.errors.get(entry.key)) || "";
+    const meta = [];
     if (entry.proxy.server) meta.push(String(entry.proxy.server));
     meta.push("来源：" + entry.sources.join("、"));
-    return '<div class="keepRow' + (sel ? " sel" : "") + '">' +
+    return '<div class="keepRow' + (sel ? " sel" : "") + '" data-index="' + i + '">' +
       '<label><input type="checkbox" class="keepPickBox" value="' + i + '"' +
-      (sel ? " checked" : "") + "><span>" + esc(entry.proxy.name) +
+      (sel ? " checked" : "") + (state.busy ? " disabled" : "") + "><span>" + esc(entry.proxy.name) +
       "<small>" + esc(meta.join(" · ")) + "</small></span></label>" +
       '<div class="keepRename"' + (sel ? "" : " hidden") + ">" +
       '<input type="text" class="keepRenameInput' + (err ? " bad" : "") +
       '" value="' + esc(keepName(entry)) + '" placeholder="保留节点名称"' +
       ' aria-label="保留节点「' + esc(entry.proxy.name) + '」的新名称"' +
+      (state.busy ? " disabled" : "") +
       ' autocomplete="off" autocapitalize="off" spellcheck="false">' +
-      '<div class="keepNameError' + (err ? " show" : "") + '">' + esc(err || "") + "</div>" +
+      '<div class="keepNameError' + (err ? " show" : "") + '">' + esc(err) + "</div>" +
       "</div></div>";
   }).join("");
 }
-function syncKeepNameErrors(){
-  var check = validateKeepNames();
-  var rows = $("keepPickList").querySelectorAll(".keepRow");
-  Array.prototype.forEach.call(rows, function(row, i){
-    var entry = state.keepAll[i];
-    if (!entry) return;
-    var sel = state.keep.indexOf(entry) !== -1;
-    var err = sel ? check.errors[entry.key] : "";
-    var input = row.querySelector(".keepRenameInput");
-    var box = row.querySelector(".keepNameError");
-    if (input) input.classList.toggle("bad", !!err);
-    if (box){ box.textContent = err || ""; box.classList.toggle("show", !!err); }
+/* 只更新错误提示，不重建列表（避免输入框失焦） */
+function syncKeepNameErrors(check){
+  $("keepPickList").querySelectorAll(".keepRow").forEach(row => {
+    const entry = state.keepAll[Number(row.dataset.index)];
+    const err = (state.keep.includes(entry) && check.errors.get(entry.key)) || "";
+    row.querySelector(".keepRenameInput").classList.toggle("bad", !!err);
+    const box = row.querySelector(".keepNameError");
+    box.textContent = err;
+    box.classList.toggle("show", !!err);
   });
-  return check;
 }
-function updateKeepCount(msg, kind){
-  var el = $("keepCount"), n = state.keep.length;
-  var check = validateKeepNames();
+function updateKeepCount(check = validateKeepNames(), warning){
+  const el = $("keepCount"), n = state.keep.length;
   $("stepKeep").classList.toggle("done", n > 0 && check.ok);
-  if (msg){
-    el.textContent = msg;
-    el.className = "pickCount " + (kind || "warn");
-    refreshGenerate();
-    return;
-  }
-  if (!check.ok){
+  if (warning){
+    el.textContent = warning;
+    el.className = "pickCount warn";
+  } else if (!check.ok){
     el.textContent = "保留节点名称有问题，改好后才能生成：" + check.messages.join(" ");
     el.className = "pickCount err";
   } else {
     el.textContent = n
       ? "已保留 " + n + " 条（最多 " + KEEP_MAX + " 条，不占新筛 6 条名额）：" +
-        state.keep.map(function(e){ return String(keepName(e)).trim(); }).join("、")
+        state.keep.map(finalKeepName).join("、")
       : "还没勾选保留节点：不勾选就只生成新筛的 6 条。";
     el.className = "pickCount";
   }
-  refreshGenerate();
+  refreshGenerate(check);
 }
 function refreshKeepUI(){
+  const check = validateKeepNames();
   renderKeepFiles();
-  renderKeepPick();
-  updateKeepCount();
+  renderKeepPick(check);
+  updateKeepCount(check);
 }
-$("keepFile").addEventListener("change", function(e){
-  var files = Array.prototype.slice.call(e.target.files || []);
+async function onKeepFiles(e){
+  const files = Array.from(e.target.files || []);
   e.target.value = "";
   if (!files.length) return;
-  var room = KEEP_FILES_MAX - state.keepFiles.length;
+  if (state.busy){
+    setStatus("keepStatus", "正在生成中，这次文件没有添加；等生成结束后再添加。", "warn");
+    return;
+  }
+  const room = KEEP_FILES_MAX - state.keepFiles.length;
   if (room <= 0){
     setStatus("keepStatus", "最多添加 " + KEEP_FILES_MAX + " 个旧配置文件，先移除一个再添加。", "err");
     return;
   }
-  var accepted = files.slice(0, room), ignored = files.length - accepted.length;
-  Promise.all(accepted.map(function(file){
-    return readFile(file).then(function(text){
-      var doc = jsyaml.load(text);
-      var proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : [];
-      var seen = {};
-      var nodes = proxies.filter(function(p){
-        if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
-        if (String(p.type || "").toLowerCase() !== "openvpn") return false;
-        var key = keepKey(p);
-        if (seen[key]) return false;
-        seen[key] = true;
-        return true;
-      });
-      return { name: file.name, proxies: nodes, error: null };
-    }).catch(function(err){
-      return { name: file.name, proxies: null, error: err };
-    });
-  })).then(function(results){
-    var added = 0, problems = [];
-    results.forEach(function(r){
-      if (r.error){
-        problems.push("「" + r.name + "」解析失败：" + r.error.message);
-        return;
-      }
-      if (!r.proxies.length){
-        problems.push("「" + r.name + "」里没有 OpenVPN 家宽节点，已跳过。");
-        return;
-      }
+  const results = await Promise.all(files.slice(0, room).map(loadKeepFile));
+  if (state.busy){
+    setStatus("keepStatus", "正在生成中，这次文件没有添加；等生成结束后再添加。", "warn");
+    return;
+  }
+  const ignored = files.length - results.length;
+  const problems = [];
+  let added = 0;
+  for (const r of results){
+    if (r.error) problems.push("「" + r.name + "」解析失败：" + r.error.message);
+    else if (!r.proxies.length) problems.push("「" + r.name + "」里没有 OpenVPN 家宽节点，已跳过。");
+    else {
       state.keepFiles.push({ id: ++state.keepFileSeq, name: r.name, proxies: r.proxies });
       added++;
-    });
-    if (ignored)
-      problems.push("最多 " + KEEP_FILES_MAX + " 个文件，有 " + ignored + " 个未添加。");
-    rebuildKeepAll();
-    invalidateResult();
-    refreshKeepUI();
-    if (added){
-      setStatus("keepStatus", "已添加 " + added + " 个文件（共 " + state.keepFiles.length +
-        " 个），合并去重后 " + state.keepAll.length +
-        " 条家宽节点，勾选要保留的（最多 " + KEEP_MAX + " 条，勾选后可改名）。" +
-        (problems.length ? " " + problems.join(" ") : ""),
-        problems.length ? "warn" : "ok");
-    } else {
-      setStatus("keepStatus", problems.join(" ") || "没有可添加的文件。", "err");
     }
-  });
-});
-$("keepFiles").addEventListener("click", function(e){
-  var btn = e.target.closest ? e.target.closest("[data-remove-keep-file]") : null;
-  if (!btn) return;
-  var id = parseInt(btn.getAttribute("data-remove-keep-file"), 10);
-  var removed = null;
-  state.keepFiles = state.keepFiles.filter(function(f){
-    if (f.id === id){ removed = f; return false; }
-    return true;
-  });
+  }
+  if (ignored > 0)
+    problems.push("最多 " + KEEP_FILES_MAX + " 个文件，有 " + ignored + " 个未添加。");
   rebuildKeepAll();
   invalidateResult();
   refreshKeepUI();
-  if (!state.keepFiles.length) $("keepStatus").className = "status";
+  if (added){
+    setStatus("keepStatus", "已添加 " + added + " 个文件（共 " + state.keepFiles.length +
+      " 个），合并去重后 " + state.keepAll.length +
+      " 条家宽节点，勾选要保留的（最多 " + KEEP_MAX + " 条，勾选后可改名）。" +
+      (problems.length ? " " + problems.join(" ") : ""),
+      problems.length ? "warn" : "ok");
+  } else {
+    setStatus("keepStatus", problems.join(" ") || "没有可添加的文件。", "err");
+  }
+}
+function onRemoveKeepFile(e){
+  if (state.busy) return;
+  const btn = e.target.closest("[data-remove-keep-file]");
+  if (!btn) return;
+  const id = Number(btn.dataset.removeKeepFile);
+  const removed = state.keepFiles.find(f => f.id === id);
+  state.keepFiles = state.keepFiles.filter(f => f.id !== id);
+  rebuildKeepAll();
+  invalidateResult();
+  refreshKeepUI();
+  if (!state.keepFiles.length) hideStatus("keepStatus");
   else if (removed)
     setStatus("keepStatus", "已移除「" + removed.name + "」，还剩 " + state.keepFiles.length +
       " 个文件、合并去重后 " + state.keepAll.length + " 条家宽节点。", "ok");
-});
-$("keepPickList").addEventListener("change", function(e){
-  var box = e.target;
-  if (!box.classList || !box.classList.contains("keepPickBox")) return;
-  var entry = state.keepAll[parseInt(box.value, 10)];
+}
+function onKeepToggle(e){
+  if (state.busy){ renderKeepPick(validateKeepNames()); return; }
+  const box = e.target;
+  if (!box.classList.contains("keepPickBox")) return;
+  const entry = state.keepAll[Number(box.value)];
   if (!entry) return;
   if (box.checked){
     if (state.keep.length >= KEEP_MAX){
       box.checked = false;
-      updateKeepCount("最多保留 " + KEEP_MAX + " 条，先取消一条再选。", "warn");
+      updateKeepCount(undefined, "最多保留 " + KEEP_MAX + " 条，先取消一条再选。");
       return;
     }
-    if (state.keep.indexOf(entry) === -1) state.keep.push(entry);
+    if (!state.keep.includes(entry)) state.keep.push(entry);
   } else {
-    state.keep = state.keep.filter(function(x){ return x !== entry; });
+    state.keep = state.keep.filter(x => x !== entry);
   }
-  var row = box.closest ? box.closest(".keepRow") : null;
-  if (row){
-    row.classList.toggle("sel", box.checked);
-    var rename = row.querySelector(".keepRename");
-    if (rename) rename.hidden = !box.checked;
-  }
-  invalidateResult();
-  syncKeepNameErrors();
-  updateKeepCount();
-});
-$("keepPickList").addEventListener("input", function(e){
-  var input = e.target;
-  if (!input.classList || !input.classList.contains("keepRenameInput")) return;
-  var row = input.closest ? input.closest(".keepRow") : null;
-  if (!row) return;
-  var rows = Array.prototype.slice.call($("keepPickList").querySelectorAll(".keepRow"));
-  var entry = state.keepAll[rows.indexOf(row)];
+  const row = box.closest(".keepRow");
+  row.classList.toggle("sel", box.checked);
+  row.querySelector(".keepRename").hidden = !box.checked;
+  onKeepChanged();
+}
+function onKeepRename(e){
+  if (state.busy) return;
+  const input = e.target;
+  if (!input.classList.contains("keepRenameInput")) return;
+  const entry = state.keepAll[Number(input.closest(".keepRow").dataset.index)];
   if (!entry) return;
-  state.keepRenames[entry.key] = input.value;
+  state.keepRenames.set(entry.key, input.value);
+  onKeepChanged();
+}
+function onKeepChanged(){
   invalidateResult();
-  syncKeepNameErrors();
-  updateKeepCount();
-});
-$("clearKeep").addEventListener("click", function(){
+  const check = validateKeepNames();
+  syncKeepNameErrors(check);
+  updateKeepCount(check);
+}
+function clearKeep(){
+  if (state.busy) return;
   state.keep = [];
   invalidateResult();
-  renderKeepPick();
-  updateKeepCount();
-});
-$("removeKeep").addEventListener("click", function(){
-  state.keepFiles = []; state.keepAll = []; state.keep = []; state.keepRenames = {};
+  const check = validateKeepNames();
+  renderKeepPick(check);
+  updateKeepCount(check);
+}
+function removeAllKeep(){
+  if (state.busy) return;
+  state.keepFiles = []; state.keep = []; state.keepRenames.clear();
   $("keepFile").value = "";
-  renderKeepFiles();
-  renderKeepPick();
-  $("keepStatus").className = "status";
-  $("stepKeep").classList.remove("done");
+  rebuildKeepAll();
   invalidateResult();
-  refreshGenerate();
-});
+  refreshKeepUI();
+  hideStatus("keepStatus");
+}
 
-/* ---------- 步骤 3：生成 ---------- */
-function parseOvpn(b64){
-  var text = "";
-  try { text = atob(String(b64 || "").replace(/\s/g, "")); } catch (e) { text = ""; }
-  var node = {}, m;
-  m = text.match(/^remote\s+(\S+)\s+(\d+)/m);
-  if (m){ node.server = m[1]; node.port = parseInt(m[2], 10); }
-  m = text.match(/^proto\s+(\S+)/m);
-  node.proto = (m && m[1].indexOf("tcp") !== -1) ? "tcp" : "udp";
-  m = text.match(/^cipher\s+(\S+)/m);
-  if (m){ node.cipher = m[1]; node["data-ciphers"] = [m[1]]; }
-  m = text.match(/^auth\s+(\S+)/m);
-  if (m) node.auth = m[1];
-  ["ca", "cert", "key"].forEach(function(tag){
-    var mm = text.match(new RegExp("<" + tag + ">\\s*([\\s\\S]*?)\\s*</" + tag + ">"));
-    if (mm) node[tag] = mm[1];
-  });
-  return node;
-}
-function checkPurityOne(ip){
-  if (state.purityCache[ip]) return Promise.resolve(state.purityCache[ip]);
-  var ctrl = ("AbortController" in window) ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 8000) : null;
-  return fetch("https://api.ipquery.io/" + encodeURIComponent(ip),
-      ctrl ? { signal: ctrl.signal } : {})
-    .then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-    .then(function(d){
-      if (timer) clearTimeout(timer);
-      var info = {
-        ok: true,
-        proxy: !!(d.risk && (d.risk.is_proxy || d.risk.is_vpn)),
-        hosting: !!(d.risk && d.risk.is_datacenter),
-        region: (d.location && d.location.state) || "",
-        city: (d.location && d.location.city) || "",
-        isp: (d.isp && (d.isp.isp || d.isp.org)) || ""
-      };
-      state.purityCache[ip] = info;
-      return info;
-    })
-    .catch(function(){
-      if (timer) clearTimeout(timer);
-      return { ok: false, proxy: null, hosting: null, region: "", city: "", isp: "" };
-    });
-}
-function checkPurityAll(ips, onProgress){
-  var results = {}, idx = 0, done = 0;
-  function worker(){
-    if (idx >= ips.length) return Promise.resolve();
-    var ip = ips[idx++];
-    return checkPurityOne(ip).then(function(info){
-      results[ip] = info; done++; onProgress(done, ips.length);
-      return worker();
-    });
+/* ==================== 步骤 3：纯净度与分档挑选 ==================== */
+async function checkPurity(ip){
+  const cached = state.purityCache.get(ip);
+  if (cached) return cached;
+  const ctrl = ("AbortController" in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), PURITY_TIMEOUT_MS) : null;
+  try {
+    const r = await fetch("https://api.ipquery.io/" + encodeURIComponent(ip),
+      ctrl ? { signal: ctrl.signal } : {});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const d = await r.json();
+    const info = {
+      ok: true,
+      proxy: !!(d.risk && (d.risk.is_proxy || d.risk.is_vpn)),
+      hosting: !!(d.risk && d.risk.is_datacenter),
+      region: (d.location && d.location.state) || "",
+      city: (d.location && d.location.city) || "",
+      isp: (d.isp && (d.isp.isp || d.isp.org)) || ""
+    };
+    state.purityCache.set(ip, info);
+    return info;
+  } catch (e){
+    /* 查询失败不缓存，下次生成会重试 */
+    return { ok: false, proxy: null, hosting: null, region: "", city: "", isp: "" };
+  } finally {
+    clearTimeout(timer);
   }
-  var workers = [];
-  for (var i = 0; i < Math.min(6, ips.length); i++) workers.push(worker());
-  return Promise.all(workers).then(function(){ return results; });
 }
+/* 固定并发查询，返回与 ips 同序的结果数组 */
+async function checkPurityAll(ips, onProgress){
+  const results = new Array(ips.length);
+  let next = 0, done = 0;
+  async function worker(){
+    while (next < ips.length){
+      const i = next++;
+      results[i] = await checkPurity(ips[i]);
+      onProgress(++done);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(PURITY_CONCURRENCY, ips.length) }, worker));
+  return results;
+}
+/* 档内排序：纯净 → 关东 → 分数 */
 function sortAliveInTier(list){
-  function proxyRank(info){ return !info.ok ? 1 : (info.proxy ? 2 : 0); }
-  list.sort(function(a, b){
-    return proxyRank(a.info) - proxyRank(b.info) ||
-      ((KANTO.indexOf(a.info.region) === -1) - (KANTO.indexOf(b.info.region) === -1)) ||
-      (toInt(b.row.Score) - toInt(a.row.Score));
-  });
-  return list;
+  const proxyRank = info => !info.ok ? 1 : (info.proxy ? 2 : 0);
+  const notKanto = info => KANTO.includes(info.region) ? 0 : 1;
+  return list.sort((a, b) =>
+    proxyRank(a.info) - proxyRank(b.info) ||
+    notKanto(a.info) - notKanto(b.info) ||
+    byScoreDesc(a.row, b.row));
 }
 /* 按在线时长分档填充：≥30天档先选，不够用 ≥7天、≥1天、<1天档依次补，
    直到凑满入选 6 条 + 替补 6 条。纯净度只查当前档里实际需要的候选
    （档内先按分数排队，机房 IP 被淘汰才继续往后查补位），
    不为分档把全部候选都查一遍。放宽底线时不分档，整池按分数排队查。 */
-function selectHomeCandidates(cands, relaxed, onProgress){
-  var wantTotal = HOME_WANT + SUBSTITUTE_WANT;
-  var groups;
-  if (relaxed){
-    groups = [cands.slice().sort(function(a, b){
-      return toInt(b.Score) - toInt(a.Score);
-    })];
-  } else {
-    groups = [[], [], [], []];
-    cands.forEach(function(c){ groups[uptimeTier(c)].push(c); });
-    groups.forEach(function(group){
-      group.sort(function(a, b){ return toInt(b.Score) - toInt(a.Score); });
-    });
-  }
-  var aliveGroups = groups.map(function(){ return []; });
-  var queried = 0, failed = 0;
-  function aliveTotal(){
-    return aliveGroups.reduce(function(sum, g){ return sum + g.length; }, 0);
-  }
-  function processGroup(gi){
-    if (gi >= groups.length || aliveTotal() >= wantTotal) return Promise.resolve();
-    var group = groups[gi], offset = 0;
-    function nextBatch(){
-      if (aliveTotal() >= wantTotal || offset >= group.length)
-        return processGroup(gi + 1);
-      var batch = group.slice(offset, offset + (wantTotal - aliveTotal()));
+async function selectHomeCandidates(cands, relaxed, onProgress){
+  const wantTotal = HOME_WANT + SUBSTITUTE_WANT;
+  const groups = relaxed
+    ? [cands.slice()]
+    : [0, 1, 2, 3].map(t => cands.filter(c => uptimeTier(c) === t));
+  const alive = [];
+  let aliveCount = 0, queried = 0, failed = 0;
+  for (const group of groups){
+    if (aliveCount >= wantTotal) break;
+    group.sort(byScoreDesc);
+    const inTier = [];
+    let offset = 0;
+    while (aliveCount < wantTotal && offset < group.length){
+      const batch = group.slice(offset, offset + (wantTotal - aliveCount));
       offset += batch.length;
-      var queriedBefore = queried;
-      return checkPurityAll(batch.map(function(c){ return c.IP; }),
-        function(done){ onProgress(queriedBefore + done); }
-      ).then(function(purity){
-        queried += batch.length;
-        batch.forEach(function(c){
-          var info = purity[c.IP];
-          if (!info.ok) failed++;
-          if (info.ok && info.hosting) return; /* 机房 IP 硬淘汰，下一批补位 */
-          aliveGroups[gi].push({ row: c, info: info, tier: uptimeTier(c) });
-        });
-        return nextBatch();
+      const before = queried;
+      const infos = await checkPurityAll(batch.map(c => c.IP), done => onProgress(before + done));
+      queried += batch.length;
+      batch.forEach((row, i) => {
+        const info = infos[i];
+        if (!info.ok) failed++;
+        if (info.ok && info.hosting) return; /* 机房 IP 硬淘汰，下一批补位 */
+        inTier.push({ row, info, tier: uptimeTier(row) });
+        aliveCount++;
       });
     }
-    return nextBatch();
+    alive.push(...sortAliveInTier(inTier));
   }
-  return processGroup(0).then(function(){
-    var alive = [];
-    aliveGroups.forEach(function(group){
-      alive = alive.concat(sortAliveInTier(group));
-    });
-    return { alive: alive, queried: queried, failed: failed };
-  });
+  return { alive, queried, failed };
 }
-function health(name, members, type, interval){
-  var g = { name: name, type: type || "url-test", proxies: members,
+
+/* ==================== 步骤 3：组装配置 ==================== */
+const OVPN_PATTERNS = {
+  remote: /^remote\s+(\S+)\s+(\d+)/m,
+  proto: /^proto\s+(\S+)/m,
+  cipher: /^cipher\s+(\S+)/m,
+  auth: /^auth\s+(\S+)/m,
+  blocks: ["ca", "cert", "key"].map(tag =>
+    [tag, new RegExp("<" + tag + ">\\s*([\\s\\S]*?)\\s*</" + tag + ">")])
+};
+/* 字段写入顺序即 YAML 里的输出顺序 */
+function parseOvpn(b64){
+  let text = "";
+  try { text = atob(String(b64 || "").replace(/\s/g, "")); } catch (e){ text = ""; }
+  const node = {};
+  let m = text.match(OVPN_PATTERNS.remote);
+  if (m){ node.server = m[1]; node.port = parseInt(m[2], 10); }
+  m = text.match(OVPN_PATTERNS.proto);
+  node.proto = (m && m[1].includes("tcp")) ? "tcp" : "udp";
+  m = text.match(OVPN_PATTERNS.cipher);
+  if (m){ node.cipher = m[1]; node["data-ciphers"] = [m[1]]; }
+  m = text.match(OVPN_PATTERNS.auth);
+  if (m) node.auth = m[1];
+  for (const [tag, pattern] of OVPN_PATTERNS.blocks){
+    m = text.match(pattern);
+    if (m) node[tag] = m[1];
+  }
+  return node;
+}
+function urlTestGroup(name, members){
+  return { name, type: "url-test", proxies: members,
     url: "http://www.gstatic.com/generate_204",
-    interval: interval || 600, lazy: true, timeout: 10000 };
-  if (g.type === "url-test") g.tolerance = 150;
-  return g;
+    interval: 600, lazy: true, timeout: 10000, tolerance: 150 };
 }
 function buildConfig(homeNodes){
-  var homeNames = homeNodes.map(function(n){ return n.name; });
   return {
     name: TITLE,
     "mixed-port": 7890,
@@ -1060,36 +1033,55 @@ function buildConfig(homeNodes){
     "geo-auto-update": true,
     "geo-update-interval": 24,
     dns: DNS,
-    proxies: [{ name: TITLE, type: "direct", udp: true }]
-      .concat(state.front).concat(homeNodes),
+    proxies: [{ name: TITLE, type: "direct", udp: true }, ...state.front, ...homeNodes],
     "proxy-groups": [
-      { name: "节点选择", type: "select", proxies: homeNames },
-      health("前置", state.front.map(function(p){ return p.name; }))
+      { name: "节点选择", type: "select", proxies: homeNodes.map(n => n.name) },
+      urlTestGroup("前置", state.front.map(p => p.name))
     ],
     rules: RULES
   };
 }
+/* 保留节点：深拷贝、改名、挂到前置；与已用名称冲突时追加后缀 */
+function buildKeepNode(entry, usedNames, warnings){
+  const node = JSON.parse(JSON.stringify(entry.proxy));
+  node.name = finalKeepName(entry);
+  node.type = "openvpn";
+  node["dialer-proxy"] = "前置";
+  if (usedNames.has(node.name)){
+    while (usedNames.has(node.name)) node.name += "-保留";
+    warnings.push("保留节点与前置节点重名，已改名为「" + node.name + "」。");
+  }
+  usedNames.add(node.name);
+  return node;
+}
+/* 新筛节点：JP-序号-主机名 */
+function buildNewNode(row, index, usedNames){
+  const node = { name: "JP-" + String(index + 1).padStart(2, "0") + "-" + row.HostName, type: "openvpn" };
+  if (usedNames.has(node.name)) node.name += "-新";
+  usedNames.add(node.name);
+  return Object.assign(node, parseOvpn(row.OpenVPN_ConfigData_Base64),
+    { username: "vpn", password: "vpn", "dialer-proxy": "前置", udp: true });
+}
 function selfCheck(config, homeNodes, keepCount){
-  var checks = [], names = {};
-  config.proxies.forEach(function(p){
-    if (names[p.name]) checks.push({ ok: false, text: "节点重名：" + p.name });
-    names[p.name] = true;
-  });
-  var groupNames = {};
-  config["proxy-groups"].forEach(function(g){ groupNames[g.name] = true; });
-  config["proxy-groups"].forEach(function(g){
-    g.proxies.forEach(function(m){
-      if (!names[m] && !groupNames[m] && m !== "REJECT" && m !== "DIRECT")
+  const checks = [], names = new Set();
+  for (const p of config.proxies){
+    if (names.has(p.name)) checks.push({ ok: false, text: "节点重名：" + p.name });
+    names.add(p.name);
+  }
+  const groups = config["proxy-groups"];
+  const targets = new Set([...names, ...groups.map(g => g.name), "REJECT", "DIRECT"]);
+  for (const g of groups){
+    for (const m of g.proxies){
+      if (!targets.has(m))
         checks.push({ ok: false, text: "分组「" + g.name + "」引用了不存在的节点 " + m });
-    });
-  });
-  var badRule = 0;
-  config.rules.forEach(function(r){
-    var parts = r.split(",");
-    var target = parts[parts.length - 1] === "no-resolve"
-      ? parts[parts.length - 2] : parts[parts.length - 1];
-    if (!names[target] && !groupNames[target] && target !== "REJECT" && target !== "DIRECT") badRule++;
-  });
+    }
+  }
+  const badRule = config.rules.filter(r => {
+    const parts = r.split(",");
+    let target = parts.pop();
+    if (target === "no-resolve") target = parts.pop();
+    return !targets.has(target);
+  }).length;
   checks.push({ ok: badRule === 0,
     text: "规则 " + config.rules.length + " 条，指向" + (badRule ? "有 " + badRule + " 条对不上" : "全部对得上") });
   checks.push({ ok: state.front.length >= 1 && state.front.length <= FRONT_MAX,
@@ -1098,16 +1090,100 @@ function selfCheck(config, homeNodes, keepCount){
     ? "家宽共 " + homeNodes.length + " 条（保留 " + keepCount + " 条 + 新筛 " +
       (homeNodes.length - keepCount) + " 条）"
     : "家宽 " + homeNodes.length + " 条" });
-  var noCert = homeNodes.filter(function(n){ return n.type === "openvpn" && !n.ca; });
+  const noCert = homeNodes.filter(n => n.type === "openvpn" && !n.ca);
   checks.push({ ok: noCert.length === 0,
     text: noCert.length ? "有 " + noCert.length + " 条家宽缺证书，清单可能损坏" : "家宽证书齐全" });
   return checks;
 }
-function generate(){
-  var keepCheck = validateKeepNames();
+
+/* ==================== 步骤 3：结果展示 ==================== */
+const regionLabel = info => info.ok ? (info.region || "?") : "未知";
+const purityLabel = info => !info.ok ? "未查" : (info.proxy ? "带proxy标记" : "纯净");
+const listItems = items => items.map(s => "<li>" + s + "</li>").join("");
+
+function keepDisplayRow(node){
+  return { name: node.name, region: "保留", isp: node.server || "",
+    score: "—", tag: "保留", cls: "", uptime: "" };
+}
+function newDisplayRow(node, { row, info }){
+  return { name: node.name, region: regionLabel(info), isp: info.isp || "",
+    score: row.Score, uptime: "在线" + uptimeDays(row) + "天",
+    tag: purityLabel(info), cls: (!info.ok || info.proxy) ? "flag" : "" };
+}
+function renderHomeTable(rows){
+  return "<table><tr><th>节点</th><th>地区</th><th>运营商</th><th>分数</th><th>标记</th></tr>" +
+    rows.map(r =>
+      "<tr><td class='name'>" + esc(r.name) +
+      (r.uptime ? "<span class='uptime'>" + esc(r.uptime) + "</span>" : "") +
+      "</td><td>" + esc(r.region) +
+      "</td><td>" + esc(r.isp) + "</td><td>" + esc(r.score) +
+      "</td><td><span class='tag " + r.cls + "'>" + esc(r.tag) + "</span></td></tr>"
+    ).join("") + "</table>";
+}
+function renderSubstitutes(list){
+  if (!list.length) return "";
+  return "<h3>替补名单（某条挂了照这个顺位换）</h3><ul class='plain'>" +
+    listItems(list.map(({ row, info }) =>
+      esc(row.HostName) + " · 在线" + uptimeDays(row) + "天 · " +
+      esc(regionLabel(info)) + " · " + esc(info.isp || "") +
+      " · Score=" + esc(row.Score) + " · " + purityLabel(info))) + "</ul>";
+}
+function renderResult({ config, homeNodes, keepCount, newCount, displayRows, substitutes }){
+  $("homeTitle").textContent = keepCount
+    ? "家宽名单（保留 " + keepCount + " 条 + 新筛 " + newCount + " 条）"
+    : "家宽名单";
+  $("homeTable").innerHTML = renderHomeTable(displayRows);
+  $("frontList").innerHTML = "<ul class='plain'>" +
+    listItems(state.front.map(p => esc(p.name))) + "</ul>";
+  $("substitutes").innerHTML = renderSubstitutes(substitutes);
+  $("selfCheck").innerHTML = listItems(selfCheck(config, homeNodes, keepCount)
+    .map(c => (c.ok ? "✓ " : "✗ ") + esc(c.text)));
+  $("result").hidden = false;
+}
+/* 说明本次用到了哪一档在线时长 */
+function tierSummaryNote(chosen){
+  if (!chosen.length) return "";
+  const usedTier = Math.max(...chosen.map(item => item.tier));
+  if (chosen.length < HOME_WANT)
+    return "在线时长已放宽到<1天档，仍凑不满 " + HOME_WANT + " 条。";
+  return [
+    "新筛 " + chosen.length + " 条均在线≥30天。",
+    "在线≥30天不足 " + HOME_WANT + " 条，已自动放宽到≥7天档凑满。",
+    "在线≥7天不足 " + HOME_WANT + " 条，已自动放宽到≥1天档凑满。",
+    "在线≥1天不足 " + HOME_WANT + " 条，已自动放宽到<1天档补齐。"
+  ][usedTier];
+}
+
+/* ==================== 步骤 3：生成 ==================== */
+function refreshGenerate(keepCheck = validateKeepNames()){
+  const hasFront = state.front.length >= 1;
+  $("generate").disabled = state.busy ||
+    !(state.rows && hasFront && state.front.length <= FRONT_MAX && keepCheck.ok);
+  $("step1").classList.toggle("done", !!state.rows);
+  $("step2").classList.toggle("done", hasFront);
+}
+function invalidateResult(){
+  state.yamlText = null;
+  $("result").hidden = true;
+  if (!state.busy) $("generate").textContent = "一键生成";
+}
+/* 生成期间锁定全部控件，防止改前置 / 保留节点导致配置与界面不一致（甚至空前置组） */
+function setControlsLocked(locked){
+  document.querySelectorAll("button, input, textarea, select")
+    .forEach(el => { el.disabled = locked; });
+}
+function finishGenerate(label){
+  state.busy = false;
+  setControlsLocked(false);
+  $("generate").textContent = label;
+  refreshGenerate();
+}
+async function generate(){
+  if (state.busy) return;
+  const keepCheck = validateKeepNames();
   if (!keepCheck.ok){
     setStatus("genStatus", "保留节点名称有问题，改好后才能生成：" + keepCheck.messages.join(" "), "err");
-    updateKeepCount();
+    updateKeepCount(keepCheck);
     return;
   }
   if (!state.front.length){
@@ -1116,156 +1192,85 @@ function generate(){
     return;
   }
   if (!state.rows) return;
-  var btn = $("generate");
-  btn.disabled = true; btn.textContent = "生成中…";
+  state.busy = true;
+  setControlsLocked(true);
+  $("generate").textContent = "生成中…";
   $("result").hidden = true;
-  var keepServers = {};
-  state.keep.forEach(function(entry){
-    if (entry.proxy.server) keepServers[String(entry.proxy.server)] = true;
-  });
-  var cands = state.candidates.filter(function(c){
-    return !keepServers[c.IP] && !keepServers[c.HostName];
-  });
+  try {
+  /* 已保留的服务器不再重复入选 */
+  const keepServers = new Set(state.keep
+    .filter(e => e.proxy.server).map(e => String(e.proxy.server)));
+  const cands = state.candidates.filter(c => !keepServers.has(c.IP) && !keepServers.has(c.HostName));
   if (!cands.length){
     setStatus("genStatus", "没有可筛的候选节点。换一份新鲜清单，或放宽存活率底线重筛。", "err");
     $("relaxBtn").hidden = false;
-    btn.textContent = "一键生成"; refreshGenerate();
+    finishGenerate("一键生成");
     return;
   }
-  var bar = $("progress"); bar.classList.add("show");
-  var fill = bar.querySelector("i"); fill.style.width = "0%";
+
+  const bar = $("progress"), fill = bar.querySelector("i");
+  bar.classList.add("show");
+  fill.style.width = "0%";
   setStatus("genStatus", state.relaxed
     ? "正在查候选 IP 的纯净度（只查入选与替补需要的）…"
     : "正在按在线时长分档查纯净度（≥30天→≥7天→≥1天自动放宽，只查入选与替补需要的）…", "");
-  selectHomeCandidates(cands, state.relaxed, function(done){
-    fill.style.width =
-      Math.min(100, Math.round(done / (HOME_WANT + SUBSTITUTE_WANT) * 100)) + "%";
-  }).then(function(selection){
-    bar.classList.remove("show");
-    var failed = selection.failed, queried = selection.queried;
-    var alive = selection.alive;
-    var want = HOME_WANT;
-    var startIdx = 1;
-    var chosen = alive.slice(0, want);
-    var substitutes = alive.slice(want, want + SUBSTITUTE_WANT);
-    var warnings = [];
-    if (queried && failed === queried)
-      warnings.push("纯净度接口全部查不到，这次没验纯净度、也没淘汰机房 IP，档内只按分数排序。生成后务必在 Nextin 实测，或稍后重试。");
-    else if (failed > 0)
-      warnings.push("有 " + failed + " 个已查候选 IP 纯净度没查到（按未知处理，排在纯净之后）。");
-    var tierNote = "";
-    if (!state.relaxed && chosen.length){
-      var usedTier = Math.max.apply(null, chosen.map(function(item){ return item.tier; }));
-      if (usedTier === 0)
-        tierNote = "新筛 " + chosen.length + " 条均在线≥30天。";
-      else if (usedTier === 1)
-        tierNote = "在线≥30天不足 " + want + " 条，已自动放宽到≥7天档凑满。";
-      else if (usedTier === 2)
-        tierNote = "在线≥7天不足 " + want + " 条，已自动放宽到≥1天档凑满。";
-      else
-        tierNote = "在线≥1天不足 " + want + " 条，已自动放宽到<1天档补齐。";
-      if (chosen.length < want)
-        tierNote = "在线时长已放宽到<1天档，仍凑不满 " + want + " 条。";
-    }
-    if (chosen.length < want){
-      warnings.push("达标的只有 " + chosen.length + " 条（目标 " + want +
-        " 条），清单池子薄。建议换一份新鲜清单，不要拿机房 IP 凑数；也可以放宽存活率底线重筛。");
-      $("relaxBtn").hidden = false;
-    } else {
-      $("relaxBtn").hidden = state.relaxed;
-    }
-    if (state.relaxed)
-      warnings.push("本次用了放宽后的底线（没卡分数/会话/带宽/Ping/在线时长），Failed 率可能偏高，导入后逐条测延迟。");
-
-    var homeNodes = [];
-    var displayRows = [];
-    var usedNames = {};
-    usedNames[TITLE] = true;
-    state.front.forEach(function(p){ usedNames[p.name] = true; });
-    state.keep.forEach(function(entry){
-      var node = JSON.parse(JSON.stringify(entry.proxy));
-      node.name = String(keepName(entry)).trim();
-      node.type = "openvpn";
-      node["dialer-proxy"] = "前置";
-      if (usedNames[node.name]){
-        while (usedNames[node.name]) node.name = node.name + "-保留";
-        warnings.push("保留节点与前置节点重名，已改名为「" + node.name + "」。");
-      }
-      usedNames[node.name] = true;
-      homeNodes.push(node);
-      displayRows.push({
-        name: node.name, region: "保留", isp: node.server || "",
-        score: "—", tag: "保留", cls: "", uptime: ""
-      });
-    });
-    var keepCount = homeNodes.length;
-    chosen.forEach(function(item, i){
-      var idx = startIdx + i;
-      var num = (idx < 10 ? "0" : "") + idx;
-      var node = { name: "JP-" + num + "-" + item.row.HostName, type: "openvpn" };
-      if (usedNames[node.name]) node.name = node.name + "-新";
-      usedNames[node.name] = true;
-      var parsed = parseOvpn(item.row.OpenVPN_ConfigData_Base64);
-      Object.keys(parsed).forEach(function(k){ node[k] = parsed[k]; });
-      node.username = "vpn"; node.password = "vpn";
-      node["dialer-proxy"] = "前置"; node.udp = true;
-      homeNodes.push(node);
-      displayRows.push({
-        name: node.name,
-        region: item.info.ok ? (item.info.region || "?") : "未知",
-        isp: item.info.isp || "",
-        score: item.row.Score,
-        uptime: "在线" + uptimeDays(item.row) + "天",
-        tag: !item.info.ok ? "未查" : (item.info.proxy ? "带proxy标记" : "纯净"),
-        cls: (!item.info.ok || item.info.proxy) ? "flag" : ""
-      });
-    });
-    if (!chosen.length){
-      setStatus("genStatus", "一条新家宽都没筛出来（候选全是机房 IP 或清单太薄）。换一份新鲜清单再试。", "err");
-      btn.textContent = "一键生成"; refreshGenerate();
-      return;
-    }
-    var config = buildConfig(homeNodes);
-    state.homeNodes = homeNodes;
-    state.yamlText = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
-
-    $("homeTitle").textContent = keepCount
-      ? "家宽名单（保留 " + keepCount + " 条 + 新筛 " + chosen.length + " 条）"
-      : "家宽名单";
-    $("homeTable").innerHTML = "<table><tr><th>节点</th><th>地区</th><th>运营商</th><th>分数</th><th>标记</th></tr>" +
-      displayRows.map(function(r){
-        return "<tr><td class='name'>" + esc(r.name) +
-          (r.uptime ? "<span class='uptime'>" + esc(r.uptime) + "</span>" : "") +
-          "</td><td>" + esc(r.region) +
-          "</td><td>" + esc(r.isp) + "</td><td>" + esc(r.score) +
-          "</td><td><span class='tag " + r.cls + "'>" + esc(r.tag) + "</span></td></tr>";
-      }).join("") + "</table>";
-    $("frontList").innerHTML = "<ul class='plain'>" +
-      state.front.map(function(p){ return "<li>" + esc(p.name) + "</li>"; }).join("") + "</ul>";
-    $("substitutes").innerHTML = substitutes.length
-      ? "<h3>替补名单（某条挂了照这个顺位换）</h3><ul class='plain'>" +
-        substitutes.map(function(s){
-          return "<li>" + esc(s.row.HostName) + " · 在线" + uptimeDays(s.row) + "天 · " +
-            esc(s.info.ok ? (s.info.region || "?") : "未知") + " · " +
-            esc(s.info.isp || "") + " · Score=" + esc(s.row.Score) + " · " +
-            (!s.info.ok ? "未查" : (s.info.proxy ? "带proxy标记" : "纯净")) + "</li>";
-        }).join("") + "</ul>"
-      : "";
-    var checks = selfCheck(config, homeNodes, keepCount);
-    $("selfCheck").innerHTML = checks.map(function(c){
-      return "<li>" + (c.ok ? "✓ " : "✗ ") + esc(c.text) + "</li>";
-    }).join("");
-    $("result").hidden = false;
-    setStatus("genStatus", (tierNote ? tierNote + " " : "") + (warnings.length
-      ? warnings.join(" ") : "生成完成，名单确认无误后下载。"),
-      warnings.length ? "warn" : "ok");
-    btn.textContent = "重新生成"; refreshGenerate();
-    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  const { alive, queried, failed } = await selectHomeCandidates(cands, state.relaxed, done => {
+    fill.style.width = Math.min(100, Math.round(done / (HOME_WANT + SUBSTITUTE_WANT) * 100)) + "%";
   });
+  bar.classList.remove("show");
+
+  const chosen = alive.slice(0, HOME_WANT);
+  const substitutes = alive.slice(HOME_WANT, HOME_WANT + SUBSTITUTE_WANT);
+  const warnings = [];
+  if (queried && failed === queried)
+    warnings.push("纯净度接口全部查不到，这次没验纯净度、也没淘汰机房 IP，档内只按分数排序。生成后务必在 Nextin 实测，或稍后重试。");
+  else if (failed > 0)
+    warnings.push("有 " + failed + " 个已查候选 IP 纯净度没查到（按未知处理，排在纯净之后）。");
+  const tierNote = state.relaxed ? "" : tierSummaryNote(chosen);
+  if (chosen.length < HOME_WANT){
+    warnings.push("达标的只有 " + chosen.length + " 条（目标 " + HOME_WANT +
+      " 条），清单池子薄。建议换一份新鲜清单，不要拿机房 IP 凑数；也可以放宽存活率底线重筛。");
+    $("relaxBtn").hidden = false;
+  } else {
+    $("relaxBtn").hidden = state.relaxed;
+  }
+  if (state.relaxed)
+    warnings.push("本次用了放宽后的底线（没卡分数/会话/带宽/Ping/在线时长），Failed 率可能偏高，导入后逐条测延迟。");
+  if (!chosen.length){
+    setStatus("genStatus", "一条新家宽都没筛出来（候选全是机房 IP 或清单太薄）。换一份新鲜清单再试。", "err");
+    finishGenerate("一键生成");
+    return;
+  }
+
+  const usedNames = new Set([TITLE, ...state.front.map(p => p.name)]);
+  const keepNodes = state.keep.map(entry => buildKeepNode(entry, usedNames, warnings));
+  const newNodes = chosen.map((item, i) => buildNewNode(item.row, i, usedNames));
+  const homeNodes = [...keepNodes, ...newNodes];
+  const config = buildConfig(homeNodes);
+  state.yamlText = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
+
+  renderResult({
+    config, homeNodes, substitutes,
+    keepCount: keepNodes.length,
+    newCount: chosen.length,
+    displayRows: [
+      ...keepNodes.map(keepDisplayRow),
+      ...newNodes.map((node, i) => newDisplayRow(node, chosen[i]))
+    ]
+  });
+  setStatus("genStatus", (tierNote ? tierNote + " " : "") +
+    (warnings.length ? warnings.join(" ") : "生成完成，名单确认无误后下载。"),
+    warnings.length ? "warn" : "ok");
+  finishGenerate("重新生成");
+  $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err){
+    $("progress").classList.remove("show");
+    setStatus("genStatus", "生成失败：" + err.message + "。重新生成试试。", "err");
+    finishGenerate("一键生成");
+  }
 }
-$("generate").addEventListener("click", generate);
-$("relaxBtn").addEventListener("click", function(){
-  if (!state.rows) return;
+function relaxAndRegenerate(){
+  if (state.busy || !state.rows) return;
   state.relaxed = true;
   state.candidates = pickCandidates(state.rows, true);
   $("relaxBtn").hidden = true;
@@ -1273,16 +1278,42 @@ $("relaxBtn").addEventListener("click", function(){
     " 个（仍排除 public-vpn、Academic；在线时长不分档，机房 IP 照样淘汰）。", "warn");
   refreshGenerate();
   generate();
-});
-$("download").addEventListener("click", function(){
+}
+function download(){
   if (!state.yamlText) return;
-  var blob = new Blob([state.yamlText], { type: "text/yaml;charset=utf-8" });
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([state.yamlText], { type: "text/yaml;charset=utf-8" }));
+  const a = document.createElement("a");
   a.href = url; a.download = "日本家宽.yml";
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ==================== 事件绑定 ==================== */
+function on(id, type, handler){ $(id).addEventListener(type, handler); }
+on("listFile", "change", onListFile);
+on("tabLink", "click", () => showTab(true));
+on("tabYaml", "click", () => showTab(false));
+on("fetchSub", "click", fetchSubscription);
+on("airportFile", "change", onAirportFile);
+on("parseYaml", "click", onParseYaml);
+on("frontPickList", "change", onFrontToggle);
+on("frontSearch", "input", e => { state.searchQuery = e.target.value; renderFrontPick(); });
+on("regionTabs", "click", e => {
+  const btn = e.target.closest("button[data-region]");
+  if (!btn) return;
+  setRegion(btn.dataset.region);
+  renderFrontPick();
 });
+on("clearPick", "click", clearFront);
+on("keepFile", "change", onKeepFiles);
+on("keepFiles", "click", onRemoveKeepFile);
+on("keepPickList", "change", onKeepToggle);
+on("keepPickList", "input", onKeepRename);
+on("clearKeep", "click", clearKeep);
+on("removeKeep", "click", removeAllKeep);
+on("generate", "click", generate);
+on("relaxBtn", "click", relaxAndRegenerate);
+on("download", "click", download);
 refreshGenerate();
 </script>
 </body>
