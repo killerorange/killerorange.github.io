@@ -299,6 +299,16 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <div style="height:8px"></div>
       <button type="button" id="download">下载 日本家宽.yml</button>
       <p class="note" style="margin:10px 0 0">生成文件含你的机场凭据，只放自己手机，不要转发给任何人。</p>
+      <h3>加入精英池（可选）</h3>
+      <p class="note">测速验收后，上传精英池 yml，勾选这次的好节点，直接导出合并后的精英池。</p>
+      <label class="file" for="joinFile">选择精英池 yml</label>
+      <input type="file" id="joinFile" accept=".yaml,.yml,text/yaml,text/plain">
+      <div class="status" id="joinStatus"></div>
+      <div id="joinPick" hidden>
+        <div class="pick" id="joinList"></div>
+        <div style="height:10px"></div>
+        <button type="button" id="joinDownload">下载合并后的精英池</button>
+      </div>
     </div>
     <div style="height:10px"></div>
     <button type="button" id="relaxBtn" class="ghost" hidden>达标节点太少：放宽存活率底线重筛</button>
@@ -1173,7 +1183,9 @@ function renderSubstitutes(list){
       esc(regionLabel(info)) + " · " + esc(info.isp || "") +
       " · Score=" + esc(row.Score) + " · " + purityLabel(info))) + "</ul>";
 }
+let lastHomeNodes = [];
 function renderResult({ config, homeNodes, keepCount, newCount, displayRows, substitutes }){
+  lastHomeNodes = homeNodes;
   $("homeTitle").textContent = keepCount
     ? "家宽名单（保留 " + keepCount + " 条 + 新筛 " + newCount + " 条）"
     : "家宽名单";
@@ -1473,6 +1485,60 @@ function downloadElite(){
   setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + front.length + " 条" + (newFront.length ? "（已换新前置）。" : "。"), "ok");
 }
 
+
+let joinDoc = null;
+async function onJoinFile(e){
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const doc = jsyaml.load(await readFile(f));
+    if (!doc || !Array.isArray(doc.proxies)) throw new Error("没找到 proxies");
+    joinDoc = doc;
+    $("joinList").innerHTML = lastHomeNodes.map((n, i) =>
+      '<label><input type="checkbox" data-join="' + i + '"><span>' + esc(n.name) + '</span></label>' +
+      '<div class="keepRename" hidden><input type="text" class="keepRenameInput" data-join-name="' + i +
+      '" value="' + esc(n.name) + '" autocomplete="off"></div>').join("");
+    for (const cb of document.querySelectorAll("[data-join]"))
+      cb.addEventListener("change", () => { cb.closest("label").nextElementSibling.hidden = !cb.checked; });
+    $("joinPick").hidden = false;
+    const old = doc.proxies.filter(x => x.type === "openvpn").length;
+    setStatus("joinStatus", "精英池现有 " + old + " 条，勾选这次要加入的节点。", "ok");
+  } catch (err){
+    joinDoc = null; $("joinPick").hidden = true;
+    setStatus("joinStatus", "精英池文件解析失败：" + err.message, "err");
+  }
+}
+function downloadJoin(){
+  if (!joinDoc) return;
+  const picked = [...document.querySelectorAll("[data-join]:checked")];
+  if (!picked.length){ setStatus("joinStatus", "先勾选至少一条要加入的节点。", "err"); return; }
+  const doc = JSON.parse(JSON.stringify(joinDoc));
+  const group = (doc["proxy-groups"] || []).find(g => g.name === "节点");
+  if (!group){ setStatus("joinStatus", "精英池文件里没有「节点」分组。", "err"); return; }
+  const seen = new Set(doc.proxies.map(x => x.name));
+  const servers = new Set(doc.proxies.filter(x => x.type === "openvpn").map(x => x.server));
+  let added = 0;
+  for (const cb of picked){
+    const i = cb.dataset.join;
+    const src = lastHomeNodes[i];
+    if (servers.has(src.server)) continue;
+    const name = document.querySelector('[data-join-name="' + i + '"]').value.trim();
+    if (!name || seen.has(name)){ setStatus("joinStatus", "名字「" + name + "」为空或重复。", "err"); return; }
+    const node = JSON.parse(JSON.stringify(src));
+    node.name = name; node["dialer-proxy"] = "前置";
+    doc.proxies.push(node); group.proxies.push(name);
+    seen.add(name); servers.add(src.server); added++;
+  }
+  if (!added){ setStatus("joinStatus", "勾选的节点精英池里已经有了，没重复加入。", "warn"); return; }
+  const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
+  const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "精英池-" + stamp() + ".yml";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setStatus("joinStatus", "已加入 " + added + " 条，精英池共 " +
+    doc.proxies.filter(x => x.type === "openvpn").length + " 条。", "ok");
+}
+
 /* ==================== 事件绑定 ==================== */
 function on(id, type, handler){ $(id).addEventListener(type, handler); }
 on("countryTabs", "click", e => {
@@ -1498,6 +1564,8 @@ on("generate", "click", generate);
 on("relaxBtn", "click", relaxAndRegenerate);
 on("download", "click", download);
 on("eliteFile", "change", onEliteFiles);
+on("joinFile", "change", onJoinFile);
+on("joinDownload", "click", downloadJoin);
 on("eliteDownload", "click", downloadElite);
 on("eliteSubFile", "change", async e => { const f = e.target.files[0]; if (f) loadEliteSub(await readFile(f)); });
 on("eliteTabLink", "click", () => { $("eliteTabLink").classList.add("on"); $("eliteTabYaml").classList.remove("on"); $("elitePaneLink").hidden = false; $("elitePaneYaml").hidden = true; });
