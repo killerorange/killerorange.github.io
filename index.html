@@ -313,7 +313,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；在线时长分档优先：≥30天→≥7天→≥1天自动放宽凑满6条</li>
       <li>机房 IP 硬淘汰</li>
       <li>排序：在线时长分档优先，档内纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
-      <li>取前 6 条，编号 JP-01~JP-06；保留节点额外排在前面，不占 6 条名额</li>
+      <li>取前 6 条，命名 JP-IP地址；保留节点额外排在前面，不占 6 条名额</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
     <h3>合并标准：</h3>
@@ -675,8 +675,6 @@ function validateKeepNames(){
     const name = finalKeepName(entry);
     if (!name){
       errors.set(entry.key, "名称不能为空，改个名字或取消勾选。");
-    } else if (/^JP-0[1-6](-|$)/.test(name)){
-      errors.set(entry.key, "「" + name + "」与新筛节点 JP-01~JP-06 的命名格式冲突，请改个名字（如 JP-00-…）。");
     } else if (seen.has(name)){
       errors.set(entry.key, duplicate(name));
       const first = seen.get(name).key;
@@ -1054,9 +1052,9 @@ function buildKeepNode(entry, usedNames, warnings){
   usedNames.add(node.name);
   return node;
 }
-/* 新筛节点：JP-序号-主机名 */
+/* 新筛节点：JP-完整IP */
 function buildNewNode(row, index, usedNames){
-  const node = { name: "JP-" + String(index + 1).padStart(2, "0") + "-" + row.HostName, type: "openvpn" };
+  const node = { name: "JP-" + row.IP, type: "openvpn" };
   if (usedNames.has(node.name)) node.name += "-新";
   usedNames.add(node.name);
   return Object.assign(node, parseOvpn(row.OpenVPN_ConfigData_Base64),
