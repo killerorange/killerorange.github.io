@@ -163,6 +163,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   border-color:rgba(255,255,255,.5);box-shadow:var(--btn-shadow)}
 .pick input:checked::after{content:"";position:absolute;left:8px;top:5px;width:7px;height:12px;
   border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(42deg)}
+.pick input[type="text"]{appearance:auto;-webkit-appearance:auto;width:auto;height:auto;flex:1;min-width:0;position:static}
 .pick .empty{color:var(--muted);font-size:14px;padding:16px 2px;text-align:center}
 .regionTabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .regionTabs button{flex:1 1 28%;width:auto;min-height:42px;padding:8px 6px;font-size:14px;
@@ -308,6 +309,28 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     </div>
     <div style="height:10px"></div>
     <button type="button" id="relaxBtn" class="ghost" hidden>达标节点太少：放宽存活率底线重筛</button>
+  </section>
+
+  <section class="step" id="stepRename">
+    <div class="step-head"><span class="num">✎</span><h2>已有配置改名</h2></div>
+    <p class="note">导入现有 yml，修改节点或分组名称，分组引用、规则指向、dialer-proxy 会自动同步。本地处理，不上传。</p>
+    <label class="file" for="renameFile">选择 yml 文件</label>
+    <input type="file" id="renameFile" accept=".yaml,.yml,text/yaml,text/plain">
+    <div style="height:10px"></div>
+    <textarea id="renameText" placeholder="或者把 yml 内容粘贴到这里"></textarea>
+    <div style="height:10px"></div>
+    <button type="button" id="renameParse" class="ghost">解析粘贴的 yml</button>
+    <div class="status" id="renameStatus"></div>
+    <div id="renamePick" hidden>
+      <h3>节点</h3>
+      <div class="pick" id="renameProxyList"></div>
+      <h3>分组</h3>
+      <div class="pick" id="renameGroupList"></div>
+      <div style="height:10px"></div>
+      <input type="text" id="renameOutName" placeholder="导出文件名，如 日本家宽.yml" autocomplete="off">
+      <div style="height:10px"></div>
+      <button type="button" id="renameDownload">下载修改后的 yml</button>
+    </div>
   </section>
 
   <div class="foot">
@@ -1315,6 +1338,80 @@ function setCountry(code){
   refreshGenerate();
 }
 
+
+/* ==================== 已有配置改名 ==================== */
+let renameDoc = null, renameFileName = "";
+function renameEntries(){
+  const proxies = (renameDoc.proxies || []).filter(x => x && typeof x.name === "string");
+  const groups = (renameDoc["proxy-groups"] || []).filter(x => x && typeof x.name === "string");
+  return { proxies, groups };
+}
+function renderRename(){
+  const { proxies, groups } = renameEntries();
+  const row = (kind, name, type) =>
+    '<label class="pickRow"><span class="pickName">' + esc(name) +
+    ' <small>' + esc(type || "") + '</small></span>' +
+    '<input type="text" data-rename-kind="' + kind + '" data-old="' + esc(name) +
+    '" value="' + esc(name) + '" autocomplete="off"></label>';
+  $("renameProxyList").innerHTML = proxies.map(x => row("proxy", x.name, x.type)).join("");
+  $("renameGroupList").innerHTML = groups.map(x => row("group", x.name, x.type)).join("");
+  $("renameOutName").value = renameFileName || "config.yml";
+  $("renamePick").hidden = false;
+}
+function loadRename(text, fileName){
+  try {
+    const doc = jsyaml.load(text);
+    if (!doc || !Array.isArray(doc.proxies)) throw new Error("没找到 proxies，不是 Clash/mihomo 配置");
+    renameDoc = doc; renameFileName = fileName || "";
+    renderRename();
+    const { proxies, groups } = renameEntries();
+    setStatus("renameStatus", "已载入：" + proxies.length + " 个节点、" + groups.length +
+      " 个分组。改完名字点下载，引用会自动同步。", "ok");
+  } catch (e){
+    renameDoc = null; $("renamePick").hidden = true;
+    setStatus("renameStatus", "解析失败：" + e.message, "err");
+  }
+}
+async function onRenameFile(e){
+  const f = e.target.files[0]; if (!f) return;
+  loadRename(await readFile(f), f.name);
+}
+function downloadRenamed(){
+  if (!renameDoc) return;
+  const map = new Map(), seen = new Set();
+  for (const input of document.querySelectorAll("[data-rename-kind]")){
+    const oldName = input.dataset.old, newName = input.value.trim();
+    if (!newName){ setStatus("renameStatus", "「" + oldName + "」新名字不能为空。", "err"); return; }
+    if (seen.has(newName)){ setStatus("renameStatus", "新名字「" + newName + "」重复了。", "err"); return; }
+    seen.add(newName);
+    if (newName !== oldName) map.set(oldName, newName);
+  }
+  const doc = JSON.parse(JSON.stringify(renameDoc));
+  for (const x of doc.proxies || []) if (map.has(x.name)) x.name = map.get(x.name);
+  for (const g of doc["proxy-groups"] || []){
+    if (map.has(g.name)) g.name = map.get(g.name);
+    if (Array.isArray(g.proxies)) g.proxies = g.proxies.map(n => map.get(n) || n);
+  }
+  for (const x of doc.proxies || [])
+    if (x["dialer-proxy"] && map.has(x["dialer-proxy"])) x["dialer-proxy"] = map.get(x["dialer-proxy"]);
+  if (Array.isArray(doc.rules)) doc.rules = doc.rules.map(r => {
+    if (typeof r !== "string") return r;
+    const parts = r.split(",");
+    const i = parts[parts.length - 1] === "no-resolve" ? parts.length - 2 : parts.length - 1;
+    if (map.has(parts[i])) parts[i] = map.get(parts[i]);
+    return parts.join(",");
+  });
+  if (doc.name && map.has(doc.name)) doc.name = map.get(doc.name);
+  const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
+  const name = $("renameOutName").value.trim() || "config.yml";
+  const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  setStatus("renameStatus", "已导出，改了 " + map.size + " 个名字，引用已同步。", "ok");
+}
+
 /* ==================== 事件绑定 ==================== */
 function on(id, type, handler){ $(id).addEventListener(type, handler); }
 on("countryTabs", "click", e => {
@@ -1345,6 +1442,9 @@ on("removeKeep", "click", removeAllKeep);
 on("generate", "click", generate);
 on("relaxBtn", "click", relaxAndRegenerate);
 on("download", "click", download);
+on("renameFile", "change", onRenameFile);
+on("renameParse", "click", () => loadRename($("renameText").value, ""));
+on("renameDownload", "click", downloadRenamed);
 refreshGenerate();
 </script>
 </body>
