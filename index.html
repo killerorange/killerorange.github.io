@@ -194,6 +194,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 .pick .keepRow label small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
 .keepRename{padding:0 0 12px 38px}
 .keepRename[hidden]{display:none}
+[hidden]{display:none !important}
 .pick input.keepRenameInput{appearance:none;-webkit-appearance:none;width:100%;height:auto;min-height:44px;
   border-radius:14px;background:var(--glass-strong);border:1px solid var(--stroke);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 6px rgba(0,0,0,.06);
@@ -218,6 +219,10 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
 <body>
 <main>
   <h1 id="pageTitle">日本家宽生成器</h1>
+  <div class="tabs" id="toolTabs">
+    <button type="button" data-tool="gen" class="on">生成家宽</button>
+    <button type="button" data-tool="elite">精英池</button>
+  </div>
   <div class="tabs" id="countryTabs">
     <button type="button" data-country="JP" class="on">日本家宽</button>
     <button type="button" data-country="KR">韩国家宽</button>
@@ -311,25 +316,19 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     <button type="button" id="relaxBtn" class="ghost" hidden>达标节点太少：放宽存活率底线重筛</button>
   </section>
 
-  <section class="step" id="stepRename">
-    <div class="step-head"><span class="num">✎</span><h2>已有配置改名</h2></div>
-    <p class="note">导入现有 yml，修改节点或分组名称，分组引用、规则指向、dialer-proxy 会自动同步。本地处理，不上传。</p>
-    <label class="file" for="renameFile">选择 yml 文件</label>
-    <input type="file" id="renameFile" accept=".yaml,.yml,text/yaml,text/plain">
-    <div style="height:10px"></div>
-    <textarea id="renameText" placeholder="或者把 yml 内容粘贴到这里"></textarea>
-    <div style="height:10px"></div>
-    <button type="button" id="renameParse" class="ghost">解析粘贴的 yml</button>
-    <div class="status" id="renameStatus"></div>
-    <div id="renamePick" hidden>
-      <h3>节点</h3>
-      <div class="pick" id="renameProxyList"></div>
-      <h3>分组</h3>
-      <div class="pick" id="renameGroupList"></div>
+  <section class="step" id="stepElite" hidden>
+    <div class="step-head"><span class="num">★</span><h2>精英池汇总</h2></div>
+    <p class="note">上传历次生成的 yml（可多选），勾选要保留的家宽节点，可改名打分。导出按合并清单：节点 / 前置两组、575 条规则。前置取自第一个含「前置」分组的文件。本地处理，不上传。</p>
+    <label class="file" for="eliteFile">选择 yml 文件（可多选）</label>
+    <input type="file" id="eliteFile" accept=".yaml,.yml,text/yaml,text/plain" multiple>
+    <div class="status" id="eliteStatus"></div>
+    <div id="elitePick" hidden>
+      <div class="pick" id="eliteList"></div>
+      <div class="pickCount" id="eliteCount"></div>
       <div style="height:10px"></div>
-      <input type="text" id="renameOutName" placeholder="导出文件名，如 日本家宽.yml" autocomplete="off">
+      <input type="text" id="eliteOutName" value="精英池.yml" autocomplete="off">
       <div style="height:10px"></div>
-      <button type="button" id="renameDownload">下载修改后的 yml</button>
+      <button type="button" id="eliteDownload">下载精英池 yml</button>
     </div>
   </section>
 
@@ -1343,77 +1342,95 @@ function setCountry(code){
 }
 
 
-/* ==================== 已有配置改名 ==================== */
-let renameDoc = null, renameFileName = "";
-function renameEntries(){
-  const proxies = (renameDoc.proxies || []).filter(x => x && typeof x.name === "string");
-  const groups = (renameDoc["proxy-groups"] || []).filter(x => x && typeof x.name === "string");
-  return { proxies, groups };
+/* ==================== 精英池汇总（含改名） ==================== */
+let eliteEntries = [], eliteFront = [];
+function switchTool(tool){
+  for (const b of document.querySelectorAll("#toolTabs button"))
+    b.classList.toggle("on", b.dataset.tool === tool);
+  const gen = tool === "gen";
+  $("countryTabs").hidden = !gen;
+  for (const id of ["step1","step2","stepKeep","step3"]) $(id).hidden = !gen;
+  $("stepElite").hidden = gen;
+  $("pageTitle").textContent = gen ? TITLE() + "生成器" : "精英池";
 }
-function renderRename(){
-  const { proxies, groups } = renameEntries();
-  const row = (kind, name, type) =>
-    '<label class="pickRow"><span class="pickName">' + esc(name) +
-    ' <small>' + esc(type || "") + '</small></span>' +
-    '<input type="text" data-rename-kind="' + kind + '" data-old="' + esc(name) +
-    '" value="' + esc(name) + '" autocomplete="off"></label>';
-  $("renameProxyList").innerHTML = proxies.map(x => row("proxy", x.name, x.type)).join("");
-  $("renameGroupList").innerHTML = groups.map(x => row("group", x.name, x.type)).join("");
-  $("renameOutName").value = renameFileName || "config.yml";
-  $("renamePick").hidden = false;
-}
-function loadRename(text, fileName){
-  try {
-    const doc = jsyaml.load(text);
-    if (!doc || !Array.isArray(doc.proxies)) throw new Error("没找到 proxies，不是 Clash/mihomo 配置");
-    renameDoc = doc; renameFileName = fileName || "";
-    renderRename();
-    const { proxies, groups } = renameEntries();
-    setStatus("renameStatus", "已载入：" + proxies.length + " 个节点、" + groups.length +
-      " 个分组。改完名字点下载，引用会自动同步。", "ok");
-  } catch (e){
-    renameDoc = null; $("renamePick").hidden = true;
-    setStatus("renameStatus", "解析失败：" + e.message, "err");
+async function onEliteFiles(e){
+  eliteEntries = []; eliteFront = [];
+  const files = [...e.target.files];
+  for (const f of files){
+    try {
+      const doc = jsyaml.load(await readFile(f));
+      if (!doc || !Array.isArray(doc.proxies)) continue;
+      if (!eliteFront.length){
+        const g = (doc["proxy-groups"] || []).find(x => x.name === "前置");
+        if (g) eliteFront = (g.proxies || [])
+          .map(n => doc.proxies.find(x => x.name === n)).filter(Boolean);
+      }
+      for (const x of doc.proxies)
+        if (x.type === "openvpn") eliteEntries.push({ proxy: x, source: f.name });
+    } catch (err){ /* 跳过坏文件 */ }
   }
-}
-async function onRenameFile(e){
-  const f = e.target.files[0]; if (!f) return;
-  loadRename(await readFile(f), f.name);
-}
-function downloadRenamed(){
-  if (!renameDoc) return;
-  const map = new Map(), seen = new Set();
-  for (const input of document.querySelectorAll("[data-rename-kind]")){
-    const oldName = input.dataset.old, newName = input.value.trim();
-    if (!newName){ setStatus("renameStatus", "「" + oldName + "」新名字不能为空。", "err"); return; }
-    if (seen.has(newName)){ setStatus("renameStatus", "新名字「" + newName + "」重复了。", "err"); return; }
-    seen.add(newName);
-    if (newName !== oldName) map.set(oldName, newName);
+  if (!eliteEntries.length){
+    $("elitePick").hidden = true;
+    setStatus("eliteStatus", "没找到家宽（OpenVPN）节点，确认上传的是生成器导出的 yml。", "err");
+    return;
   }
-  const doc = JSON.parse(JSON.stringify(renameDoc));
-  for (const x of doc.proxies || []) if (map.has(x.name)) x.name = map.get(x.name);
-  for (const g of doc["proxy-groups"] || []){
-    if (map.has(g.name)) g.name = map.get(g.name);
-    if (Array.isArray(g.proxies)) g.proxies = g.proxies.map(n => map.get(n) || n);
+  $("eliteList").innerHTML = eliteEntries.map((en, i) =>
+    '<label><input type="checkbox" data-elite="' + i + '"><span>' + esc(en.proxy.name) +
+    ' <small>' + esc(en.source) + '</small></span></label>' +
+    '<div class="keepRename" hidden><input type="text" class="keepRenameInput" data-elite-name="' + i +
+    '" value="' + esc(en.proxy.name) + '" autocomplete="off"></div>'
+  ).join("");
+  for (const cb of document.querySelectorAll("[data-elite]"))
+    cb.addEventListener("change", () => {
+      cb.closest("label").nextElementSibling.hidden = !cb.checked;
+      updateEliteCount();
+    });
+  $("elitePick").hidden = false;
+  updateEliteCount();
+  setStatus("eliteStatus", "已载入 " + files.length + " 个文件、" + eliteEntries.length +
+    " 条家宽节点" + (eliteFront.length ? "，前置 " + eliteFront.length + " 条。" :
+    "。警告：没找到「前置」分组，导出会缺前置。"), eliteFront.length ? "ok" : "err");
+}
+function updateEliteCount(){
+  const n = document.querySelectorAll("[data-elite]:checked").length;
+  $("eliteCount").textContent = "已勾选 " + n + " 条精英节点";
+}
+function downloadElite(){
+  const picked = [...document.querySelectorAll("[data-elite]:checked")];
+  if (!picked.length){ setStatus("eliteStatus", "先勾选至少一条节点。", "err"); return; }
+  if (!eliteFront.length){ setStatus("eliteStatus", "缺前置节点，上传一个含「前置」分组的配置。", "err"); return; }
+  const seen = new Set(eliteFront.map(x => x.name)), home = [];
+  for (const cb of picked){
+    const i = cb.dataset.elite;
+    const name = document.querySelector('[data-elite-name="' + i + '"]').value.trim();
+    if (!name){ setStatus("eliteStatus", "有节点名字为空。", "err"); return; }
+    if (seen.has(name)){ setStatus("eliteStatus", "名字「" + name + "」重复了。", "err"); return; }
+    seen.add(name);
+    const node = JSON.parse(JSON.stringify(eliteEntries[i].proxy));
+    node.name = name; node["dialer-proxy"] = "前置";
+    home.push(node);
   }
-  for (const x of doc.proxies || [])
-    if (x["dialer-proxy"] && map.has(x["dialer-proxy"])) x["dialer-proxy"] = map.get(x["dialer-proxy"]);
-  if (Array.isArray(doc.rules)) doc.rules = doc.rules.map(r => {
-    if (typeof r !== "string") return r;
-    const parts = r.split(",");
-    const i = parts[parts.length - 1] === "no-resolve" ? parts.length - 2 : parts.length - 1;
-    if (map.has(parts[i])) parts[i] = map.get(parts[i]);
-    return parts.join(",");
-  });
-  if (doc.name && map.has(doc.name)) doc.name = map.get(doc.name);
-  const text = jsyaml.dump(doc, { lineWidth: -1, noRefs: true });
-  const name = $("renameOutName").value.trim() || "config.yml";
+  const config = {
+    name: "精英池", "mixed-port": 7890, "allow-lan": false, mode: "rule",
+    "log-level": "warning", ipv6: false, "unified-delay": true,
+    "tcp-concurrent": true, "geodata-mode": true, "geo-auto-update": true,
+    "geo-update-interval": 24, dns: DNS,
+    proxies: [{ name: "精英池", type: "direct", udp: true },
+      ...JSON.parse(JSON.stringify(eliteFront)), ...home],
+    "proxy-groups": [
+      { name: "节点", type: "select", proxies: home.map(n => n.name) },
+      urlTestGroup("前置", eliteFront.map(x => x.name))
+    ],
+    rules: RULES
+  };
+  const text = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
+  const name = $("eliteOutName").value.trim() || "精英池.yml";
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
-  setStatus("renameStatus", "已导出，改了 " + map.size + " 个名字，引用已同步。", "ok");
+  setStatus("eliteStatus", "已导出精英池：" + home.length + " 条节点 + 前置 " + eliteFront.length + " 条。", "ok");
 }
 
 /* ==================== 事件绑定 ==================== */
@@ -1446,9 +1463,10 @@ on("removeKeep", "click", removeAllKeep);
 on("generate", "click", generate);
 on("relaxBtn", "click", relaxAndRegenerate);
 on("download", "click", download);
-on("renameFile", "change", onRenameFile);
-on("renameParse", "click", () => loadRename($("renameText").value, ""));
-on("renameDownload", "click", downloadRenamed);
+on("eliteFile", "change", onEliteFiles);
+on("eliteDownload", "click", downloadElite);
+for (const b of document.querySelectorAll("#toolTabs button"))
+  b.addEventListener("click", () => switchTool(b.dataset.tool));
 refreshGenerate();
 </script>
 </body>
