@@ -90,13 +90,13 @@ label.file{display:flex;align-items:center;justify-content:center;gap:8px;
   transition:transform .15s ease,background .15s ease}
 label.file:active{background:var(--tint);transform:scale(.99)}
 input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-input[type=url],input[type=search],textarea{width:100%;border:1px solid var(--stroke);border-radius:16px;
+input[type=url],input[type=search],input[type=text],textarea{width:100%;border:1px solid var(--stroke);border-radius:16px;
   background:var(--glass-soft);color:var(--ink);font-size:15px;padding:12px 14px;min-height:50px;
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 6px rgba(0,0,0,.06);
   outline:none;transition:border-color .15s ease,box-shadow .15s ease,background .15s ease}
 input::placeholder,textarea::placeholder{color:var(--muted);opacity:.8}
-input[type=url]:focus,input[type=search]:focus,textarea:focus{
+input[type=url]:focus,input[type=search]:focus,input[type=text]:focus,textarea:focus{
   background:var(--glass-strong);border-color:var(--accent);
   box-shadow:0 0 0 4px var(--tint), inset 0 1px 0 rgba(255,255,255,.5)}
 textarea{min-height:96px;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;resize:vertical}
@@ -177,6 +177,33 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .pickCount.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
 .pickCount.err{background:var(--err-bg);border-color:var(--err-line);color:var(--err-ink)}
+.keepFiles{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.keepFiles:empty{display:none}
+.keepFileRow{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 14px;border-radius:16px;
+  background:var(--glass-soft);border:1px solid var(--stroke);
+  -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+.keepFileRow span{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:1.45;word-break:break-all}
+.keepFileRow span small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
+.keepFileRow button{flex:0 0 auto;width:auto;min-height:38px;padding:7px 14px;font-size:13.5px}
+.pick .keepRow{border-bottom:1px solid var(--hairline);border-radius:14px;margin:0 -10px;padding:0 10px;
+  transition:background .15s ease}
+.pick .keepRow:last-child{border-bottom:0}
+.pick .keepRow.sel{background:var(--tint)}
+.pick .keepRow label{border-bottom:0;margin:0 -10px;padding-left:10px;padding-right:10px}
+.pick .keepRow.sel label{background:transparent}
+.pick .keepRow label small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
+.keepRename{padding:0 0 12px 38px}
+.keepRename[hidden]{display:none}
+.pick input.keepRenameInput{appearance:none;-webkit-appearance:none;width:100%;height:auto;min-height:44px;
+  border-radius:14px;background:var(--glass-strong);border:1px solid var(--stroke);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 2px 6px rgba(0,0,0,.06);
+  padding:10px 12px;font-size:14.5px;font-weight:600;color:var(--ink);cursor:text}
+.pick input.keepRenameInput:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--tint)}
+.pick input.keepRenameInput.bad{background:var(--err-bg);border-color:var(--err-line);color:var(--err-ink)}
+.pick input.keepRenameInput.bad:focus{border-color:var(--err-line);box-shadow:0 0 0 4px var(--err-bg)}
+.keepNameError{display:none;color:var(--err-ink);font-size:13px;font-weight:600;line-height:1.55;margin-top:7px}
+.keepNameError.show{display:block}
 code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius:7px;
   padding:1px 6px;font-size:12.5px}
 @media (max-width:430px){
@@ -246,9 +273,10 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
 
   <section class="step" id="stepKeep">
     <div class="step-head"><span class="num">＋</span><h2>保留节点（可选）</h2></div>
-    <p class="note">上传旧的家宽配置，勾选想保留的节点（最多 6 条）。保留节点额外排在前面，不占新筛 6 条名额。不保留可跳过。</p>
-    <label class="file" for="keepFile">选择旧配置文件（.yml / .yaml）</label>
-    <input type="file" id="keepFile" accept=".yaml,.yml,text/yaml,text/plain">
+    <p class="note">上传旧的家宽配置（最多 5 个文件，可分批添加），勾选想保留的节点（跨文件合计最多 6 条），勾选后可改名。保留节点额外排在前面，不占新筛 6 条名额。不保留可跳过。</p>
+    <label class="file" for="keepFile" id="keepFileLabel">选择旧配置文件（可多选，最多 5 个，.yml / .yaml）</label>
+    <input type="file" id="keepFile" accept=".yaml,.yml,text/yaml,text/plain" multiple>
+    <div class="keepFiles" id="keepFiles"></div>
     <div class="status" id="keepStatus"></div>
     <div id="keepPick" hidden>
       <div class="pickCount" id="keepCount"></div>
@@ -256,7 +284,7 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
       <div style="height:10px"></div>
       <div class="row">
         <button type="button" id="clearKeep" class="ghost small">清空选择</button>
-        <button type="button" id="removeKeep" class="ghost small">移除已上传文件</button>
+        <button type="button" id="removeKeep" class="ghost small">移除全部文件</button>
       </div>
     </div>
   </section>
@@ -320,13 +348,14 @@ var REGION_KEYS = {
 var REGION_CODES = { "日本":"JP", "新加坡":"SG", "香港":"HK", "美国":"US", "台湾":"TW" };
 var FRONT_MAX = 8;
 var KEEP_MAX = 6;
+var KEEP_FILES_MAX = 5;
 var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
 
 var state = {
   rows: null, candidates: [], relaxed: false,
   front: [], allProxies: null, selectable: [],
   regionFilter: "全部", searchQuery: "",
-  keepAll: [], keep: [],
+  keepFiles: [], keepFileSeq: 0, keepAll: [], keep: [], keepRenames: {},
   homeNodes: null, yamlText: null, purityCache: {}
 };
 
@@ -351,7 +380,8 @@ function readFile(file){
   });
 }
 function refreshGenerate(){
-  var ready = state.rows && state.front.length >= 1 && state.front.length <= FRONT_MAX;
+  var ready = state.rows && state.front.length >= 1 && state.front.length <= FRONT_MAX &&
+    validateKeepNames().ok;
   $("generate").disabled = !ready;
   $("step1").classList.toggle("done", !!state.rows);
   $("step2").classList.toggle("done", state.front.length >= 1);
@@ -589,85 +619,257 @@ $("parseYaml").addEventListener("click", function(){
 });
 
 /* ---------- 保留节点（可选） ---------- */
-function renderKeepPick(){
-  $("keepPickList").innerHTML = state.keepAll.map(function(p, i){
-    var sel = state.keep.indexOf(p) !== -1;
-    var sub = p.server ? " · " + p.server : "";
-    return '<label' + (sel ? ' class="sel"' : "") +
-      '><input type="checkbox" class="keepPickBox" value="' + i + '"' +
-      (sel ? " checked" : "") + "><span>" + esc(p.name) + esc(sub) + "</span></label>";
+function keepKey(p){
+  var server = p && p.server != null ? String(p.server).trim().toLowerCase() : "";
+  return server ? "server:" + server : "name:" + String(p.name || "").trim();
+}
+function keepName(entry){
+  return Object.prototype.hasOwnProperty.call(state.keepRenames, entry.key)
+    ? state.keepRenames[entry.key] : entry.proxy.name;
+}
+function validateKeepNames(){
+  var errors = {}, messages = [], seen = {};
+  state.keep.forEach(function(entry){
+    var name = String(keepName(entry) || "").trim();
+    if (!name){
+      errors[entry.key] = "名称不能为空，改个名字或取消勾选。";
+    } else if (/^JP-0[1-6](-|$)/.test(name)){
+      errors[entry.key] = "「" + name + "」与新筛节点 JP-01~JP-06 的命名格式冲突，请改个名字（如 JP-00-…）。";
+    } else if (seen[name]){
+      errors[entry.key] = "「" + name + "」与其他保留节点重名，请改个名字。";
+      if (!errors[seen[name].key])
+        errors[seen[name].key] = "「" + name + "」与其他保留节点重名，请改个名字。";
+    } else {
+      seen[name] = entry;
+    }
+  });
+  Object.keys(errors).forEach(function(k){
+    if (messages.indexOf(errors[k]) === -1) messages.push(errors[k]);
+  });
+  return { ok: !messages.length, errors: errors, messages: messages };
+}
+function rebuildKeepAll(){
+  var prevKeys = state.keep.map(function(e){ return e.key; });
+  var byKey = {}, all = [];
+  state.keepFiles.forEach(function(file){
+    file.proxies.forEach(function(p){
+      var key = keepKey(p);
+      if (byKey[key]){
+        if (byKey[key].sources.indexOf(file.name) === -1) byKey[key].sources.push(file.name);
+        return;
+      }
+      var entry = { key: key, proxy: p, sources: [file.name] };
+      byKey[key] = entry;
+      all.push(entry);
+    });
+  });
+  state.keepAll = all;
+  state.keep = prevKeys.map(function(k){ return byKey[k]; })
+    .filter(function(e){ return !!e; });
+}
+function renderKeepFiles(){
+  $("keepFiles").innerHTML = state.keepFiles.map(function(file){
+    return '<div class="keepFileRow"><span>' + esc(file.name) + "<small>" +
+      file.proxies.length + ' 条家宽节点</small></span>' +
+      '<button type="button" class="ghost" data-remove-keep-file="' + file.id +
+      '" aria-label="移除文件 ' + esc(file.name) + '">移除</button></div>';
   }).join("");
+  $("keepFileLabel").textContent = state.keepFiles.length >= KEEP_FILES_MAX
+    ? "已达 " + KEEP_FILES_MAX + " 个文件上限（移除一个后可再添加）"
+    : "选择旧配置文件（可多选，最多 " + KEEP_FILES_MAX + " 个，.yml / .yaml）" +
+      (state.keepFiles.length ? " · 已添加 " + state.keepFiles.length + " 个" : "");
+  $("keepPick").hidden = !state.keepAll.length;
+}
+function renderKeepPick(){
+  var check = validateKeepNames();
+  $("keepPickList").innerHTML = state.keepAll.map(function(entry, i){
+    var sel = state.keep.indexOf(entry) !== -1;
+    var err = sel ? check.errors[entry.key] : "";
+    var meta = [];
+    if (entry.proxy.server) meta.push(String(entry.proxy.server));
+    meta.push("来源：" + entry.sources.join("、"));
+    return '<div class="keepRow' + (sel ? " sel" : "") + '">' +
+      '<label><input type="checkbox" class="keepPickBox" value="' + i + '"' +
+      (sel ? " checked" : "") + "><span>" + esc(entry.proxy.name) +
+      "<small>" + esc(meta.join(" · ")) + "</small></span></label>" +
+      '<div class="keepRename"' + (sel ? "" : " hidden") + ">" +
+      '<input type="text" class="keepRenameInput' + (err ? " bad" : "") +
+      '" value="' + esc(keepName(entry)) + '" placeholder="保留节点名称"' +
+      ' aria-label="保留节点「' + esc(entry.proxy.name) + '」的新名称"' +
+      ' autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<div class="keepNameError' + (err ? " show" : "") + '">' + esc(err || "") + "</div>" +
+      "</div></div>";
+  }).join("");
+}
+function syncKeepNameErrors(){
+  var check = validateKeepNames();
+  var rows = $("keepPickList").querySelectorAll(".keepRow");
+  Array.prototype.forEach.call(rows, function(row, i){
+    var entry = state.keepAll[i];
+    if (!entry) return;
+    var sel = state.keep.indexOf(entry) !== -1;
+    var err = sel ? check.errors[entry.key] : "";
+    var input = row.querySelector(".keepRenameInput");
+    var box = row.querySelector(".keepNameError");
+    if (input) input.classList.toggle("bad", !!err);
+    if (box){ box.textContent = err || ""; box.classList.toggle("show", !!err); }
+  });
+  return check;
 }
 function updateKeepCount(msg, kind){
   var el = $("keepCount"), n = state.keep.length;
-  if (msg){ el.textContent = msg; el.className = "pickCount " + (kind || "warn"); return; }
-  el.textContent = n
-    ? "已保留 " + n + " 条（最多 " + KEEP_MAX + " 条，不占新筛 6 条名额）：" +
-      state.keep.map(function(p){ return p.name; }).join("、")
-    : "还没勾选保留节点：不勾选就只生成新筛的 6 条。";
-  el.className = "pickCount";
-  $("stepKeep").classList.toggle("done", n > 0);
+  var check = validateKeepNames();
+  $("stepKeep").classList.toggle("done", n > 0 && check.ok);
+  if (msg){
+    el.textContent = msg;
+    el.className = "pickCount " + (kind || "warn");
+    refreshGenerate();
+    return;
+  }
+  if (!check.ok){
+    el.textContent = "保留节点名称有问题，改好后才能生成：" + check.messages.join(" ");
+    el.className = "pickCount err";
+  } else {
+    el.textContent = n
+      ? "已保留 " + n + " 条（最多 " + KEEP_MAX + " 条，不占新筛 6 条名额）：" +
+        state.keep.map(function(e){ return String(keepName(e)).trim(); }).join("、")
+      : "还没勾选保留节点：不勾选就只生成新筛的 6 条。";
+    el.className = "pickCount";
+  }
+  refreshGenerate();
+}
+function refreshKeepUI(){
+  renderKeepFiles();
+  renderKeepPick();
+  updateKeepCount();
 }
 $("keepFile").addEventListener("change", function(e){
-  var f = e.target.files[0]; if (!f) return;
-  readFile(f).then(function(text){
-    var doc;
-    try { doc = jsyaml.load(text); }
-    catch (err){
-      setStatus("keepStatus", "旧配置解析失败：" + err.message, "err"); return;
-    }
-    var proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : [];
-    var seen = {};
-    state.keepAll = proxies.filter(function(p){
-      if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
-      if (String(p.type || "").toLowerCase() !== "openvpn") return false;
-      if (seen[p.name]) return false;
-      seen[p.name] = true;
-      return true;
+  var files = Array.prototype.slice.call(e.target.files || []);
+  e.target.value = "";
+  if (!files.length) return;
+  var room = KEEP_FILES_MAX - state.keepFiles.length;
+  if (room <= 0){
+    setStatus("keepStatus", "最多添加 " + KEEP_FILES_MAX + " 个旧配置文件，先移除一个再添加。", "err");
+    return;
+  }
+  var accepted = files.slice(0, room), ignored = files.length - accepted.length;
+  Promise.all(accepted.map(function(file){
+    return readFile(file).then(function(text){
+      var doc = jsyaml.load(text);
+      var proxies = doc && Array.isArray(doc.proxies) ? doc.proxies : [];
+      var seen = {};
+      var nodes = proxies.filter(function(p){
+        if (!p || typeof p.name !== "string" || !p.name.trim()) return false;
+        if (String(p.type || "").toLowerCase() !== "openvpn") return false;
+        var key = keepKey(p);
+        if (seen[key]) return false;
+        seen[key] = true;
+        return true;
+      });
+      return { name: file.name, proxies: nodes, error: null };
+    }).catch(function(err){
+      return { name: file.name, proxies: null, error: err };
     });
-    state.keep = [];
+  })).then(function(results){
+    var added = 0, problems = [];
+    results.forEach(function(r){
+      if (r.error){
+        problems.push("「" + r.name + "」解析失败：" + r.error.message);
+        return;
+      }
+      if (!r.proxies.length){
+        problems.push("「" + r.name + "」里没有 OpenVPN 家宽节点，已跳过。");
+        return;
+      }
+      state.keepFiles.push({ id: ++state.keepFileSeq, name: r.name, proxies: r.proxies });
+      added++;
+    });
+    if (ignored)
+      problems.push("最多 " + KEEP_FILES_MAX + " 个文件，有 " + ignored + " 个未添加。");
+    rebuildKeepAll();
     invalidateResult();
-    if (!state.keepAll.length){
-      $("keepPick").hidden = true;
-      setStatus("keepStatus", "这个文件里没有 OpenVPN 家宽节点，确认上传的是旧的家宽配置文件。", "err");
-      updateKeepCount();
-      return;
+    refreshKeepUI();
+    if (added){
+      setStatus("keepStatus", "已添加 " + added + " 个文件（共 " + state.keepFiles.length +
+        " 个），合并去重后 " + state.keepAll.length +
+        " 条家宽节点，勾选要保留的（最多 " + KEEP_MAX + " 条，勾选后可改名）。" +
+        (problems.length ? " " + problems.join(" ") : ""),
+        problems.length ? "warn" : "ok");
+    } else {
+      setStatus("keepStatus", problems.join(" ") || "没有可添加的文件。", "err");
     }
-    $("keepPick").hidden = false;
-    renderKeepPick(); updateKeepCount();
-    setStatus("keepStatus", "已读到 " + state.keepAll.length +
-      " 条家宽节点，勾选要保留的（最多 " + KEEP_MAX + " 条）。", "ok");
-  }).catch(function(err){ setStatus("keepStatus", err.message, "err"); });
+  });
+});
+$("keepFiles").addEventListener("click", function(e){
+  var btn = e.target.closest ? e.target.closest("[data-remove-keep-file]") : null;
+  if (!btn) return;
+  var id = parseInt(btn.getAttribute("data-remove-keep-file"), 10);
+  var removed = null;
+  state.keepFiles = state.keepFiles.filter(function(f){
+    if (f.id === id){ removed = f; return false; }
+    return true;
+  });
+  rebuildKeepAll();
+  invalidateResult();
+  refreshKeepUI();
+  if (!state.keepFiles.length) $("keepStatus").className = "status";
+  else if (removed)
+    setStatus("keepStatus", "已移除「" + removed.name + "」，还剩 " + state.keepFiles.length +
+      " 个文件、合并去重后 " + state.keepAll.length + " 条家宽节点。", "ok");
 });
 $("keepPickList").addEventListener("change", function(e){
   var box = e.target;
   if (!box.classList || !box.classList.contains("keepPickBox")) return;
-  var p = state.keepAll[parseInt(box.value, 10)];
-  if (!p) return;
+  var entry = state.keepAll[parseInt(box.value, 10)];
+  if (!entry) return;
   if (box.checked){
     if (state.keep.length >= KEEP_MAX){
       box.checked = false;
       updateKeepCount("最多保留 " + KEEP_MAX + " 条，先取消一条再选。", "warn");
       return;
     }
-    if (state.keep.indexOf(p) === -1) state.keep.push(p);
+    if (state.keep.indexOf(entry) === -1) state.keep.push(entry);
   } else {
-    state.keep = state.keep.filter(function(x){ return x !== p; });
+    state.keep = state.keep.filter(function(x){ return x !== entry; });
   }
-  box.parentNode.classList.toggle("sel", box.checked);
-  invalidateResult(); updateKeepCount();
+  var row = box.closest ? box.closest(".keepRow") : null;
+  if (row){
+    row.classList.toggle("sel", box.checked);
+    var rename = row.querySelector(".keepRename");
+    if (rename) rename.hidden = !box.checked;
+  }
+  invalidateResult();
+  syncKeepNameErrors();
+  updateKeepCount();
+});
+$("keepPickList").addEventListener("input", function(e){
+  var input = e.target;
+  if (!input.classList || !input.classList.contains("keepRenameInput")) return;
+  var row = input.closest ? input.closest(".keepRow") : null;
+  if (!row) return;
+  var rows = Array.prototype.slice.call($("keepPickList").querySelectorAll(".keepRow"));
+  var entry = state.keepAll[rows.indexOf(row)];
+  if (!entry) return;
+  state.keepRenames[entry.key] = input.value;
+  invalidateResult();
+  syncKeepNameErrors();
+  updateKeepCount();
 });
 $("clearKeep").addEventListener("click", function(){
-  state.keep = []; invalidateResult();
-  renderKeepPick(); updateKeepCount();
+  state.keep = [];
+  invalidateResult();
+  renderKeepPick();
+  updateKeepCount();
 });
 $("removeKeep").addEventListener("click", function(){
-  state.keepAll = []; state.keep = [];
+  state.keepFiles = []; state.keepAll = []; state.keep = []; state.keepRenames = {};
   $("keepFile").value = "";
-  $("keepPick").hidden = true;
+  renderKeepFiles();
+  renderKeepPick();
   $("keepStatus").className = "status";
   $("stepKeep").classList.remove("done");
   invalidateResult();
+  refreshGenerate();
 });
 
 /* ---------- 步骤 3：生成 ---------- */
@@ -794,6 +996,12 @@ function selfCheck(config, homeNodes, keepCount){
   return checks;
 }
 function generate(){
+  var keepCheck = validateKeepNames();
+  if (!keepCheck.ok){
+    setStatus("genStatus", "保留节点名称有问题，改好后才能生成：" + keepCheck.messages.join(" "), "err");
+    updateKeepCount();
+    return;
+  }
   if (!state.front.length){
     setStatus("genStatus", "还没选前置节点：先在第 2 步勾选 1~" + FRONT_MAX + " 条前置，再生成。", "err");
     updateFrontCount();
@@ -804,8 +1012,8 @@ function generate(){
   btn.disabled = true; btn.textContent = "生成中…";
   $("result").hidden = true;
   var keepServers = {};
-  state.keep.forEach(function(p){
-    if (p.server) keepServers[String(p.server)] = true;
+  state.keep.forEach(function(entry){
+    if (entry.proxy.server) keepServers[String(entry.proxy.server)] = true;
   });
   var cands = state.candidates.filter(function(c){
     return !keepServers[c.IP] && !keepServers[c.HostName];
@@ -813,7 +1021,7 @@ function generate(){
   if (!cands.length){
     setStatus("genStatus", "没有可筛的候选节点。换一份新鲜清单，或放宽存活率底线重筛。", "err");
     $("relaxBtn").hidden = false;
-    btn.disabled = false; btn.textContent = "一键生成";
+    btn.textContent = "一键生成"; refreshGenerate();
     return;
   }
   var bar = $("progress"); bar.classList.add("show");
@@ -860,12 +1068,13 @@ function generate(){
     var usedNames = {};
     usedNames[TITLE] = true;
     state.front.forEach(function(p){ usedNames[p.name] = true; });
-    state.keep.forEach(function(p){
-      var node = JSON.parse(JSON.stringify(p));
+    state.keep.forEach(function(entry){
+      var node = JSON.parse(JSON.stringify(entry.proxy));
+      node.name = String(keepName(entry)).trim();
       node.type = "openvpn";
       node["dialer-proxy"] = "前置";
       if (usedNames[node.name]){
-        node.name = node.name + "-保留";
+        while (usedNames[node.name]) node.name = node.name + "-保留";
         warnings.push("保留节点与前置节点重名，已改名为「" + node.name + "」。");
       }
       usedNames[node.name] = true;
@@ -898,7 +1107,7 @@ function generate(){
     });
     if (!chosen.length){
       setStatus("genStatus", "一条新家宽都没筛出来（候选全是机房 IP 或清单太薄）。换一份新鲜清单再试。", "err");
-      btn.disabled = false; btn.textContent = "一键生成";
+      btn.textContent = "一键生成"; refreshGenerate();
       return;
     }
     var config = buildConfig(homeNodes);
@@ -932,7 +1141,7 @@ function generate(){
     $("result").hidden = false;
     setStatus("genStatus", warnings.length ? warnings.join(" ") :
       "生成完成，名单确认无误后下载。", warnings.length ? "warn" : "ok");
-    btn.disabled = false; btn.textContent = "重新生成";
+    btn.textContent = "重新生成"; refreshGenerate();
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   });
 }
