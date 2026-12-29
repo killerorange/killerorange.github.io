@@ -141,6 +141,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--hairline);vertical-align:top}
 th{color:var(--muted);font-weight:600;white-space:nowrap}
 td.name{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
+.uptime{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;
   background:var(--tint);border:1px solid var(--tint-line);color:var(--tint-ink);white-space:nowrap}
 .tag.flag{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
@@ -314,7 +315,7 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
     <h3>筛选标准：</h3>
     <ul>
       <li>只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
-      <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15</li>
+      <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15、在线 ≥30天</li>
       <li>机房 IP 硬淘汰</li>
       <li>排序：纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
       <li>取前 6 条，编号 JP-01~JP-06；保留节点额外排在前面，不占 6 条名额</li>
@@ -350,6 +351,7 @@ var FRONT_MAX = 8;
 var KEEP_MAX = 6;
 var KEEP_FILES_MAX = 5;
 var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
+var UPTIME_MIN_MS = 30 * 24 * 60 * 60 * 1000; /* 在线 ≥30天，清单 Uptime 列单位毫秒 */
 
 var state = {
   rows: null, candidates: [], relaxed: false,
@@ -371,6 +373,15 @@ function esc(s){
   });
 }
 function toInt(s){ var n = parseInt(s, 10); return isNaN(n) ? 0 : n; }
+function uptimeMs(row){
+  if (!row) return 0;
+  var keys = Object.keys(row);
+  for (var i = 0; i < keys.length; i++){
+    if (keys[i].trim().toLowerCase() === "uptime") return toInt(row[keys[i]]);
+  }
+  return 0;
+}
+function uptimeDays(row){ return Math.floor(uptimeMs(row) / 86400000); }
 function readFile(file){
   return new Promise(function(resolve, reject){
     var r = new FileReader();
@@ -433,6 +444,7 @@ function pickCandidates(rows, relax){
       if (toInt(row.Speed) < SPEED_MIN) return;
       var ping = toInt(row.Ping);
       if (ping && ping > PING_MAX) return;
+      if (uptimeMs(row) < UPTIME_MIN_MS) return;
     }
     var ip = row.IP;
     if (!best[ip] || toInt(row.Score) > toInt(best[ip].Score)) best[ip] = row;
@@ -455,7 +467,7 @@ $("listFile").addEventListener("change", function(e){
     var jp = rows.filter(function(r){ return r.CountryShort === "JP"; }).length;
     if (!state.candidates.length){
       setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，其中日本 " + jp +
-        " 个，但没有一个过存活率底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15）。建议换一份新鲜清单，或在第 4 步放宽底线重筛。", "warn");
+        " 个，但没有一个过存活率底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15、在线≥30天）。建议换一份新鲜清单，或在第 4 步放宽底线重筛。", "warn");
       $("relaxBtn").hidden = false;
     } else {
       setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，日本 " + jp +
@@ -1061,7 +1073,7 @@ function generate(){
       $("relaxBtn").hidden = state.relaxed;
     }
     if (state.relaxed)
-      warnings.push("本次用了放宽后的底线（没卡分数/会话/带宽/Ping），Failed 率可能偏高，导入后逐条测延迟。");
+      warnings.push("本次用了放宽后的底线（没卡分数/会话/带宽/Ping/在线时长），Failed 率可能偏高，导入后逐条测延迟。");
 
     var homeNodes = [];
     var displayRows = [];
@@ -1081,7 +1093,7 @@ function generate(){
       homeNodes.push(node);
       displayRows.push({
         name: node.name, region: "保留", isp: node.server || "",
-        score: "—", tag: "保留", cls: ""
+        score: "—", tag: "保留", cls: "", uptime: ""
       });
     });
     var keepCount = homeNodes.length;
@@ -1101,6 +1113,7 @@ function generate(){
         region: item.info.ok ? (item.info.region || "?") : "未知",
         isp: item.info.isp || "",
         score: item.row.Score,
+        uptime: "在线" + uptimeDays(item.row) + "天",
         tag: !item.info.ok ? "未查" : (item.info.proxy ? "带proxy标记" : "纯净"),
         cls: (!item.info.ok || item.info.proxy) ? "flag" : ""
       });
@@ -1119,7 +1132,9 @@ function generate(){
       : "家宽名单";
     $("homeTable").innerHTML = "<table><tr><th>节点</th><th>地区</th><th>运营商</th><th>分数</th><th>标记</th></tr>" +
       displayRows.map(function(r){
-        return "<tr><td class='name'>" + esc(r.name) + "</td><td>" + esc(r.region) +
+        return "<tr><td class='name'>" + esc(r.name) +
+          (r.uptime ? "<span class='uptime'>" + esc(r.uptime) + "</span>" : "") +
+          "</td><td>" + esc(r.region) +
           "</td><td>" + esc(r.isp) + "</td><td>" + esc(r.score) +
           "</td><td><span class='tag " + r.cls + "'>" + esc(r.tag) + "</span></td></tr>";
       }).join("") + "</table>";
