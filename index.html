@@ -277,24 +277,6 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
   </section>
 
 
-  <section class="step" id="stepKeep">
-    <div class="step-head"><span class="num">＋</span><h2>保留节点（可选）</h2></div>
-    <p class="note">上传旧的家宽配置（最多 5 个文件，可分批添加），勾选想保留的节点（跨文件合计最多 6 条），勾选后可改名。保留节点额外排在前面，不占新筛 6 条名额。不保留可跳过。</p>
-    <label class="file" for="keepFile" id="keepFileLabel">选择旧配置文件（可多选，最多 5 个，.yml / .yaml）</label>
-    <input type="file" id="keepFile" accept=".yaml,.yml,text/yaml,text/plain" multiple>
-    <div class="keepFiles" id="keepFiles"></div>
-    <div class="status" id="keepStatus"></div>
-    <div id="keepPick" hidden>
-      <div class="pickCount" id="keepCount"></div>
-      <div class="pick" id="keepPickList"></div>
-      <div style="height:10px"></div>
-      <div class="row">
-        <button type="button" id="clearKeep" class="ghost small">清空选择</button>
-        <button type="button" id="removeKeep" class="ghost small">移除全部文件</button>
-      </div>
-    </div>
-  </section>
-
   <section class="step" id="step3">
     <div class="step-head"><span class="num">3</span><h2>生成并下载</h2></div>
     <button type="button" id="generate" disabled>一键生成</button>
@@ -339,7 +321,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；在线时长分档优先：≥30天→≥7天→≥1天自动放宽凑满6条</li>
       <li>机房 IP 硬淘汰</li>
       <li>排序：在线时长分档优先，档内纯净优先 → 分数高优先</li>
-      <li>取前 6 条，命名 JP/KR-IP地址；保留节点额外排在前面，不占 6 条名额</li>
+      <li>取前 6 条，命名 JP/KR-IP地址</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
     <h3>合并标准：</h3>
@@ -1214,7 +1196,6 @@ async function generate(){
   const keepCheck = validateKeepNames();
   if (!keepCheck.ok){
     setStatus("genStatus", "保留节点名称有问题，改好后才能生成：" + keepCheck.messages.join(" "), "err");
-    updateKeepCount(keepCheck);
     return;
   }
   if (!state.front.length){
@@ -1310,11 +1291,15 @@ function relaxAndRegenerate(){
   refreshGenerate();
   generate();
 }
+function stamp(){
+  const d = new Date(), p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes());
+}
 function download(){
   if (!state.yamlText) return;
   const url = URL.createObjectURL(new Blob([state.yamlText], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = url; a.download = TITLE() + ".yml";
+  a.href = url; a.download = TITLE() + "-" + stamp() + ".yml";
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
@@ -1325,7 +1310,7 @@ function setCountry(code){
   highlight($("countryTabs"), $("countryTabs").querySelector('[data-country="' + code + '"]'));
   document.title = TITLE() + "生成器";
   $("pageTitle").textContent = TITLE() + "生成器";
-  $("download").textContent = "下载 " + TITLE() + ".yml";
+  $("download").textContent = "下载 " + TITLE() + "-" + stamp() + ".yml";
   $("footCountry").textContent = "只选" + country().name + "节点，排除 public-vpn 与 Academic 中继，同 IP 去重";
   invalidateResult(); hideStatus("genStatus"); $("relaxBtn").hidden = true;
   if (state.rows){
@@ -1349,7 +1334,7 @@ function switchTool(tool){
     b.classList.toggle("on", b.dataset.tool === tool);
   const gen = tool === "gen";
   $("countryTabs").hidden = !gen;
-  for (const id of ["step1","step2","stepKeep","step3"]) $(id).hidden = !gen;
+  for (const id of ["step1","step2","step3"]) $(id).hidden = !gen;
   $("stepElite").hidden = gen;
   $("pageTitle").textContent = gen ? TITLE() + "生成器" : "精英池";
 }
@@ -1424,7 +1409,8 @@ function downloadElite(){
     rules: RULES
   };
   const text = jsyaml.dump(config, { lineWidth: -1, noRefs: true });
-  const name = $("eliteOutName").value.trim() || "精英池.yml";
+  let name = $("eliteOutName").value.trim() || "精英池.yml";
+  if (name === "精英池.yml") name = "精英池-" + stamp() + ".yml";
   const url = URL.createObjectURL(new Blob([text], { type: "text/yaml;charset=utf-8" }));
   const a = document.createElement("a");
   a.href = url; a.download = name.endsWith(".yml") || name.endsWith(".yaml") ? name : name + ".yml";
@@ -1454,12 +1440,6 @@ on("regionTabs", "click", e => {
   renderFrontPick();
 });
 on("clearPick", "click", clearFront);
-on("keepFile", "change", onKeepFiles);
-on("keepFiles", "click", onRemoveKeepFile);
-on("keepPickList", "change", onKeepToggle);
-on("keepPickList", "input", onKeepRename);
-on("clearKeep", "click", clearKeep);
-on("removeKeep", "click", removeAllKeep);
 on("generate", "click", generate);
 on("relaxBtn", "click", relaxAndRegenerate);
 on("download", "click", download);
