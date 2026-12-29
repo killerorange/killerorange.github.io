@@ -15,13 +15,13 @@
 :root{
   --bg-base:#f2f2f7;
   --ink:#1c1c1e; --muted:#5a5a5e;
-  --accent:#007aff; --tint:rgba(0,122,255,.12); --tint-ink:#0052b4; --tint-line:rgba(0,122,255,.28);
+  --accent:#1c1c1e; --tint:rgba(28,28,30,.08); --tint-ink:#1c1c1e; --tint-line:rgba(28,28,30,.22);
   --glass:rgba(255,255,255,.72); --glass-strong:rgba(255,255,255,.92); --glass-soft:rgba(255,255,255,.55);
   --stroke:rgba(255,255,255,.9); --hairline:rgba(60,60,67,.16);
   --shadow:0 10px 32px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.04);
   --shadow-sm:0 3px 14px rgba(0,0,0,.07), inset 0 1px 0 rgba(255,255,255,.85), inset 0 -1px 0 rgba(0,0,0,.03);
-  --btn:#007aff;
-  --btn-shadow:0 8px 22px rgba(0,122,255,.3), inset 0 1px 0 rgba(255,255,255,.35);
+  --btn:#1c1c1e;
+  --btn-shadow:0 8px 22px rgba(28,28,30,.18), inset 0 1px 0 rgba(255,255,255,.35);
   --warn-bg:rgba(255,170,0,.2); --warn-ink:#855000; --warn-line:rgba(255,159,10,.35);
   --err-bg:rgba(255,59,48,.15); --err-ink:#c2180c; --err-line:rgba(255,59,48,.3);
   --blur:blur(22px) saturate(185%);
@@ -30,13 +30,13 @@
   :root{
     --bg-base:#000000;
     --ink:#ffffff; --muted:#aeaeb2;
-    --accent:#0a84ff; --tint:rgba(10,132,255,.24); --tint-ink:#9cc9ff; --tint-line:rgba(10,132,255,.45);
+    --accent:#f5f5f7; --tint:rgba(245,245,247,.16); --tint-ink:#f5f5f7; --tint-line:rgba(245,245,247,.35);
     --glass:rgba(28,28,30,.72); --glass-strong:rgba(44,44,46,.88); --glass-soft:rgba(28,28,30,.55);
     --stroke:rgba(255,255,255,.16); --hairline:rgba(255,255,255,.12);
     --shadow:0 12px 36px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -1px 0 rgba(255,255,255,.04);
     --shadow-sm:0 4px 16px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.03);
-    --btn:#0a84ff;
-    --btn-shadow:0 8px 22px rgba(10,132,255,.34), inset 0 1px 0 rgba(255,255,255,.32);
+    --btn:#f5f5f7;
+    --btn-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.32);
     --warn-bg:rgba(255,159,10,.22); --warn-ink:#ffd08a; --warn-line:rgba(255,159,10,.4);
     --err-bg:rgba(255,69,58,.22); --err-ink:#ffb6ae; --err-line:rgba(255,69,58,.42);
   }
@@ -244,7 +244,10 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
     <div id="paneLink">
       <input type="url" id="subUrl" placeholder="粘贴机场订阅链接" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div style="height:10px"></div>
-      <button type="button" id="fetchSub">拉取订阅</button>
+      <div class="row">
+        <button type="button" id="pasteSubUrl" class="ghost">粘贴</button>
+        <button type="button" id="fetchSub">拉取订阅</button>
+      </div>
     </div>
     <div id="paneYaml" hidden>
       <label class="file" for="airportFile">选择 airport.yaml 文件</label>
@@ -1515,6 +1518,7 @@ async function pasteInto(id, statusId){
 }
 on("eliteSubPaste", "click", () => pasteInto("eliteSubText", "eliteSubStatus"));
 on("pasteYaml", "click", () => pasteInto("airportText", "subStatus"));
+on("pasteSubUrl", "click", () => pasteInto("subUrl", "subStatus"));
 for (const b of document.querySelectorAll("#toolTabs button"))
   b.addEventListener("click", () => switchTool(b.dataset.tool));
 refreshGenerate();
