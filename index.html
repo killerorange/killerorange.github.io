@@ -312,7 +312,7 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <li>只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
       <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；在线时长分档优先：≥30天→≥7天→≥1天自动放宽凑满6条</li>
       <li>机房 IP 硬淘汰</li>
-      <li>排序：在线时长分档优先，档内纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
+      <li>排序：在线时长分档优先，档内纯净优先 → 分数高优先</li>
       <li>取前 6 条，命名 JP-IP地址；保留节点额外排在前面，不占 6 条名额</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
@@ -940,13 +940,11 @@ async function checkPurityAll(ips, onProgress){
   await Promise.all(Array.from({ length: Math.min(PURITY_CONCURRENCY, ips.length) }, worker));
   return results;
 }
-/* 档内排序：纯净 → 关东 → 分数 */
+/* 档内排序：纯净 → 分数 */
 function sortAliveInTier(list){
   const proxyRank = info => !info.ok ? 1 : (info.proxy ? 2 : 0);
-  const notKanto = info => KANTO.includes(info.region) ? 0 : 1;
   return list.sort((a, b) =>
     proxyRank(a.info) - proxyRank(b.info) ||
-    notKanto(a.info) - notKanto(b.info) ||
     byScoreDesc(a.row, b.row));
 }
 /* 按在线时长分档填充：≥30天档先选，不够用 ≥7天、≥1天、<1天档依次补，
