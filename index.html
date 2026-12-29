@@ -315,9 +315,9 @@ code{background:var(--glass-soft);border:1px solid var(--hairline);border-radius
     <h3>筛选标准：</h3>
     <ul>
       <li>只选日本节点，排除 public-vpn 与 Academic 中继，同 IP 去重</li>
-      <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15、在线 ≥30天</li>
+      <li>存活底线：分数 ≥80 万、会话 ≤100、带宽 ≥50Mbps、Ping ≤15；在线时长分档优先：≥30天→≥7天→≥1天自动放宽凑满6条</li>
       <li>机房 IP 硬淘汰</li>
-      <li>排序：纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
+      <li>排序：在线时长分档优先，档内纯净优先 → 关东（东京/神奈川/千叶/埼玉）优先 → 分数高优先</li>
       <li>取前 6 条，编号 JP-01~JP-06；保留节点额外排在前面，不占 6 条名额</li>
       <li>纯净度数据来自 ipquery.io，导入后以 Nextin 实测为准</li>
     </ul>
@@ -351,7 +351,10 @@ var FRONT_MAX = 8;
 var KEEP_MAX = 6;
 var KEEP_FILES_MAX = 5;
 var SCORE_MIN = 800000, SESSIONS_MAX = 100, SPEED_MIN = 50000000, PING_MAX = 15;
-var UPTIME_MIN_MS = 30 * 24 * 60 * 60 * 1000; /* 在线 ≥30天，清单 Uptime 列单位毫秒 */
+/* 在线时长分档（清单 Uptime 列单位毫秒）：≥30天 → ≥7天 → ≥1天 → <1天，自动放宽凑满 6 条 */
+var UPTIME_DAY_MS = 24 * 60 * 60 * 1000;
+var UPTIME_TIER_MS = [30 * UPTIME_DAY_MS, 7 * UPTIME_DAY_MS, 1 * UPTIME_DAY_MS];
+var HOME_WANT = 6, SUBSTITUTE_WANT = 6;
 
 var state = {
   rows: null, candidates: [], relaxed: false,
@@ -381,7 +384,21 @@ function uptimeMs(row){
   }
   return 0;
 }
-function uptimeDays(row){ return Math.floor(uptimeMs(row) / 86400000); }
+function uptimeDays(row){ return Math.floor(uptimeMs(row) / UPTIME_DAY_MS); }
+function uptimeTier(row){
+  var ms = uptimeMs(row);
+  for (var i = 0; i < UPTIME_TIER_MS.length; i++)
+    if (ms >= UPTIME_TIER_MS[i]) return i;
+  return UPTIME_TIER_MS.length; /* <1天 */
+}
+function uptimeTierSummary(cands){
+  var counts = [0, 0, 0];
+  cands.forEach(function(c){
+    var tier = uptimeTier(c);
+    for (var i = tier; i < counts.length; i++) counts[i]++;
+  });
+  return "在线≥30天" + counts[0] + "个、≥7天" + counts[1] + "个、≥1天" + counts[2] + "个";
+}
 function readFile(file){
   return new Promise(function(resolve, reject){
     var r = new FileReader();
@@ -439,18 +456,31 @@ function pickCandidates(rows, relax){
     if ((row.HostName || "").indexOf("public-vpn") === 0) return;
     if ((row.Operator || "").indexOf("Academic") !== -1) return;
     if (!relax){
+      /* 先过其他存活底线；在线时长不在这里卡，生成时按 30→7→1→<1天分档填充 */
       if (toInt(row.Score) < SCORE_MIN) return;
       if (toInt(row.NumVpnSessions) > SESSIONS_MAX) return;
       if (toInt(row.Speed) < SPEED_MIN) return;
       var ping = toInt(row.Ping);
       if (ping && ping > PING_MAX) return;
-      if (uptimeMs(row) < UPTIME_MIN_MS) return;
     }
     var ip = row.IP;
-    if (!best[ip] || toInt(row.Score) > toInt(best[ip].Score)) best[ip] = row;
+    if (!best[ip]){ best[ip] = row; return; }
+    if (relax){
+      if (toInt(row.Score) > toInt(best[ip].Score)) best[ip] = row;
+    } else if (uptimeTier(row) < uptimeTier(best[ip]) ||
+        (uptimeTier(row) === uptimeTier(best[ip]) &&
+         toInt(row.Score) > toInt(best[ip].Score))){
+      best[ip] = row;
+    }
   });
   return Object.keys(best).map(function(k){ return best[k]; })
-    .sort(function(a, b){ return toInt(b.Score) - toInt(a.Score); })
+    .sort(function(a, b){
+      if (!relax){
+        var tierDiff = uptimeTier(a) - uptimeTier(b);
+        if (tierDiff) return tierDiff;
+      }
+      return toInt(b.Score) - toInt(a.Score);
+    })
     .slice(0, 60);
 }
 $("listFile").addEventListener("change", function(e){
@@ -467,11 +497,13 @@ $("listFile").addEventListener("change", function(e){
     var jp = rows.filter(function(r){ return r.CountryShort === "JP"; }).length;
     if (!state.candidates.length){
       setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，其中日本 " + jp +
-        " 个，但没有一个过存活率底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15、在线≥30天）。建议换一份新鲜清单，或在第 4 步放宽底线重筛。", "warn");
+        " 个，但没有一个过存活底线（分数≥80万、会话≤100、带宽≥50Mbps、Ping≤15）。建议换一份新鲜清单，或在第 3 步放宽底线重筛。", "warn");
       $("relaxBtn").hidden = false;
     } else {
       setStatus("listStatus", "清单共 " + rows.length + " 个志愿者，日本 " + jp +
-        " 个，初筛候选 " + state.candidates.length + " 个（已过存活率底线）。", "ok");
+        " 个，初筛候选 " + state.candidates.length +
+        " 个（已过分数/会话/带宽/Ping底线；" + uptimeTierSummary(state.candidates) +
+        "，生成时按在线≥30天→≥7天→≥1天自动放宽凑满6条）。", "ok");
     }
     refreshGenerate();
   }).catch(function(err){ setStatus("listStatus", err.message, "err"); });
@@ -942,6 +974,70 @@ function checkPurityAll(ips, onProgress){
   for (var i = 0; i < Math.min(6, ips.length); i++) workers.push(worker());
   return Promise.all(workers).then(function(){ return results; });
 }
+function sortAliveInTier(list){
+  function proxyRank(info){ return !info.ok ? 1 : (info.proxy ? 2 : 0); }
+  list.sort(function(a, b){
+    return proxyRank(a.info) - proxyRank(b.info) ||
+      ((KANTO.indexOf(a.info.region) === -1) - (KANTO.indexOf(b.info.region) === -1)) ||
+      (toInt(b.row.Score) - toInt(a.row.Score));
+  });
+  return list;
+}
+/* 按在线时长分档填充：≥30天档先选，不够用 ≥7天、≥1天、<1天档依次补，
+   直到凑满入选 6 条 + 替补 6 条。纯净度只查当前档里实际需要的候选
+   （档内先按分数排队，机房 IP 被淘汰才继续往后查补位），
+   不为分档把全部候选都查一遍。放宽底线时不分档，整池按分数排队查。 */
+function selectHomeCandidates(cands, relaxed, onProgress){
+  var wantTotal = HOME_WANT + SUBSTITUTE_WANT;
+  var groups;
+  if (relaxed){
+    groups = [cands.slice().sort(function(a, b){
+      return toInt(b.Score) - toInt(a.Score);
+    })];
+  } else {
+    groups = [[], [], [], []];
+    cands.forEach(function(c){ groups[uptimeTier(c)].push(c); });
+    groups.forEach(function(group){
+      group.sort(function(a, b){ return toInt(b.Score) - toInt(a.Score); });
+    });
+  }
+  var aliveGroups = groups.map(function(){ return []; });
+  var queried = 0, failed = 0;
+  function aliveTotal(){
+    return aliveGroups.reduce(function(sum, g){ return sum + g.length; }, 0);
+  }
+  function processGroup(gi){
+    if (gi >= groups.length || aliveTotal() >= wantTotal) return Promise.resolve();
+    var group = groups[gi], offset = 0;
+    function nextBatch(){
+      if (aliveTotal() >= wantTotal || offset >= group.length)
+        return processGroup(gi + 1);
+      var batch = group.slice(offset, offset + (wantTotal - aliveTotal()));
+      offset += batch.length;
+      var queriedBefore = queried;
+      return checkPurityAll(batch.map(function(c){ return c.IP; }),
+        function(done){ onProgress(queriedBefore + done); }
+      ).then(function(purity){
+        queried += batch.length;
+        batch.forEach(function(c){
+          var info = purity[c.IP];
+          if (!info.ok) failed++;
+          if (info.ok && info.hosting) return; /* 机房 IP 硬淘汰，下一批补位 */
+          aliveGroups[gi].push({ row: c, info: info, tier: uptimeTier(c) });
+        });
+        return nextBatch();
+      });
+    }
+    return nextBatch();
+  }
+  return processGroup(0).then(function(){
+    var alive = [];
+    aliveGroups.forEach(function(group){
+      alive = alive.concat(sortAliveInTier(group));
+    });
+    return { alive: alive, queried: queried, failed: failed };
+  });
+}
 function health(name, members, type, interval){
   var g = { name: name, type: type || "url-test", proxies: members,
     url: "http://www.gstatic.com/generate_204",
@@ -1038,33 +1134,39 @@ function generate(){
   }
   var bar = $("progress"); bar.classList.add("show");
   var fill = bar.querySelector("i"); fill.style.width = "0%";
-  setStatus("genStatus", "正在查 " + cands.length + " 个候选 IP 的纯净度…", "");
-  checkPurityAll(cands.map(function(c){ return c.IP; }), function(done, total){
-    fill.style.width = Math.round(done / total * 100) + "%";
-  }).then(function(purity){
+  setStatus("genStatus", state.relaxed
+    ? "正在查候选 IP 的纯净度（只查入选与替补需要的）…"
+    : "正在按在线时长分档查纯净度（≥30天→≥7天→≥1天自动放宽，只查入选与替补需要的）…", "");
+  selectHomeCandidates(cands, state.relaxed, function(done){
+    fill.style.width =
+      Math.min(100, Math.round(done / (HOME_WANT + SUBSTITUTE_WANT) * 100)) + "%";
+  }).then(function(selection){
     bar.classList.remove("show");
-    var failed = cands.filter(function(c){ return !purity[c.IP].ok; }).length;
-    var alive = [];
-    cands.forEach(function(c){
-      var info = purity[c.IP];
-      if (info.ok && info.hosting) return;
-      alive.push({ row: c, info: info });
-    });
-    function proxyRank(info){ return !info.ok ? 1 : (info.proxy ? 2 : 0); }
-    alive.sort(function(a, b){
-      return proxyRank(a.info) - proxyRank(b.info) ||
-        ((KANTO.indexOf(a.info.region) === -1) - (KANTO.indexOf(b.info.region) === -1)) ||
-        (toInt(b.row.Score) - toInt(a.row.Score));
-    });
-    var want = 6;
+    var failed = selection.failed, queried = selection.queried;
+    var alive = selection.alive;
+    var want = HOME_WANT;
     var startIdx = 1;
     var chosen = alive.slice(0, want);
-    var substitutes = alive.slice(want, want + 6);
+    var substitutes = alive.slice(want, want + SUBSTITUTE_WANT);
     var warnings = [];
-    if (failed === cands.length)
-      warnings.push("纯净度接口全部查不到，这次没验纯净度、也没淘汰机房 IP，只按分数排序。生成后务必在 Nextin 实测，或稍后重试。");
+    if (queried && failed === queried)
+      warnings.push("纯净度接口全部查不到，这次没验纯净度、也没淘汰机房 IP，档内只按分数排序。生成后务必在 Nextin 实测，或稍后重试。");
     else if (failed > 0)
-      warnings.push("有 " + failed + " 个候选 IP 纯净度没查到（按未知处理，排在纯净之后）。");
+      warnings.push("有 " + failed + " 个已查候选 IP 纯净度没查到（按未知处理，排在纯净之后）。");
+    var tierNote = "";
+    if (!state.relaxed && chosen.length){
+      var usedTier = Math.max.apply(null, chosen.map(function(item){ return item.tier; }));
+      if (usedTier === 0)
+        tierNote = "新筛 " + chosen.length + " 条均在线≥30天。";
+      else if (usedTier === 1)
+        tierNote = "在线≥30天不足 " + want + " 条，已自动放宽到≥7天档凑满。";
+      else if (usedTier === 2)
+        tierNote = "在线≥7天不足 " + want + " 条，已自动放宽到≥1天档凑满。";
+      else
+        tierNote = "在线≥1天不足 " + want + " 条，已自动放宽到<1天档补齐。";
+      if (chosen.length < want)
+        tierNote = "在线时长已放宽到<1天档，仍凑不满 " + want + " 条。";
+    }
     if (chosen.length < want){
       warnings.push("达标的只有 " + chosen.length + " 条（目标 " + want +
         " 条），清单池子薄。建议换一份新鲜清单，不要拿机房 IP 凑数；也可以放宽存活率底线重筛。");
@@ -1143,7 +1245,7 @@ function generate(){
     $("substitutes").innerHTML = substitutes.length
       ? "<h3>替补名单（某条挂了照这个顺位换）</h3><ul class='plain'>" +
         substitutes.map(function(s){
-          return "<li>" + esc(s.row.HostName) + " · " +
+          return "<li>" + esc(s.row.HostName) + " · 在线" + uptimeDays(s.row) + "天 · " +
             esc(s.info.ok ? (s.info.region || "?") : "未知") + " · " +
             esc(s.info.isp || "") + " · Score=" + esc(s.row.Score) + " · " +
             (!s.info.ok ? "未查" : (s.info.proxy ? "带proxy标记" : "纯净")) + "</li>";
@@ -1154,8 +1256,9 @@ function generate(){
       return "<li>" + (c.ok ? "✓ " : "✗ ") + esc(c.text) + "</li>";
     }).join("");
     $("result").hidden = false;
-    setStatus("genStatus", warnings.length ? warnings.join(" ") :
-      "生成完成，名单确认无误后下载。", warnings.length ? "warn" : "ok");
+    setStatus("genStatus", (tierNote ? tierNote + " " : "") + (warnings.length
+      ? warnings.join(" ") : "生成完成，名单确认无误后下载。"),
+      warnings.length ? "warn" : "ok");
     btn.textContent = "重新生成"; refreshGenerate();
     $("result").scrollIntoView({ behavior: "smooth", block: "start" });
   });
@@ -1166,8 +1269,8 @@ $("relaxBtn").addEventListener("click", function(){
   state.relaxed = true;
   state.candidates = pickCandidates(state.rows, true);
   $("relaxBtn").hidden = true;
-  setStatus("listStatus", "已放宽存活率底线，候选 " + state.candidates.length +
-    " 个（仍排除 public-vpn、Academic，机房 IP 照样淘汰）。", "warn");
+  setStatus("listStatus", "已放宽存活底线，候选 " + state.candidates.length +
+    " 个（仍排除 public-vpn、Academic；在线时长不分档，机房 IP 照样淘汰）。", "warn");
   refreshGenerate();
   generate();
 });
