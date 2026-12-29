@@ -1131,10 +1131,11 @@ const listItems = items => items.map(s => "<li>" + s + "</li>").join("");
 
 function keepDisplayRow(node){
   return { name: node.name, region: "保留", isp: node.server || "",
-    score: "—", tag: "保留", cls: "", uptime: "" };
+    score: "—", tag: "保留", cls: "", uptime: "",
+    ip: /^\d+\.\d+\.\d+\.\d+$/.test(node.server || "") ? node.server : "" };
 }
 function newDisplayRow(node, { row, info }){
-  return { name: node.name, region: regionLabel(info), isp: info.isp || "",
+  return { name: node.name, region: regionLabel(info), isp: info.isp || "", ip: row.IP,
     score: row.Score, uptime: "在线" + uptimeDays(row) + "天",
     tag: purityLabel(info), cls: (!info.ok || info.proxy) ? "flag" : "" };
 }
@@ -1143,6 +1144,9 @@ function renderHomeTable(rows){
     rows.map(r =>
       "<tr><td class='name'>" + esc(r.name) +
       (r.uptime ? "<span class='uptime'>" + esc(r.uptime) + "</span>" : "") +
+      (r.ip ? "<span class='uptime'><a href='https://ipfinal.com/ip?q=" + esc(r.ip) +
+        "' target='_blank' rel='noopener'>ipfinal</a> · <a href='https://ip.net.coffee/ip/" +
+        esc(r.ip) + "' target='_blank' rel='noopener'>net.coffee</a></span>" : "") +
       "</td><td>" + esc(r.region) +
       "</td><td>" + esc(r.isp) + "</td><td>" + esc(r.score) +
       "</td><td><span class='tag " + r.cls + "'>" + esc(r.tag) + "</span></td></tr>"
