@@ -73,14 +73,14 @@ h1{font-size:29px;font-weight:700;margin:6px 2px 16px;letter-spacing:-.02em}
 .step-head{display:flex;align-items:center;gap:11px;margin-bottom:14px}
 .num{flex:0 0 auto;width:30px;height:30px;border-radius:50%;
   background:var(--glass-strong);border:1px solid var(--stroke);box-shadow:var(--shadow-sm);
-  color:var(--tint-ink);display:flex;align-items:center;justify-content:center;
+  color:var(--ink);display:flex;align-items:center;justify-content:center;
   font-weight:700;font-size:15px}
 .step.done .num{background:var(--btn);
   border-color:rgba(255,255,255,.45);color:#fff;box-shadow:var(--btn-shadow)}
 .step h2{font-size:17px;font-weight:600;margin:0;letter-spacing:-.01em}
 label.file{display:flex;align-items:center;justify-content:center;gap:8px;
   border:1.5px dashed var(--tint-line);border-radius:20px;padding:14px 12px;min-height:54px;
-  color:var(--tint-ink);font-weight:600;font-size:15px;cursor:pointer;text-align:center;
+  color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;text-align:center;
   background:var(--glass-soft);
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5);
@@ -124,7 +124,7 @@ button.small{min-height:42px;padding:8px 16px;font-size:14px;width:auto}
   border:1px solid var(--stroke);word-break:break-all;
   -webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 .status.show{display:block}
-.status.ok{background:var(--tint);border-color:var(--tint-line);color:var(--tint-ink)}
+.status.ok{background:var(--glass);border-color:var(--stroke);color:var(--ink)}
 .status.warn{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
 .status.err{background:var(--err-bg);border-color:var(--err-line);color:var(--err-ink)}
 .progress{height:10px;border-radius:99px;background:var(--glass-soft);
@@ -140,7 +140,7 @@ th{color:var(--muted);font-weight:600;white-space:nowrap}
 td.name{font-family:ui-monospace,Menlo,monospace;font-size:12px;word-break:break-all}
 .uptime{display:block;margin-top:2px;color:var(--muted);font-size:12px;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;
-  background:var(--tint);border:1px solid var(--tint-line);color:var(--tint-ink);white-space:nowrap}
+  background:var(--glass);border:1px solid var(--stroke);color:var(--ink);white-space:nowrap}
 .tag.flag{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink)}
 h3{font-size:15px;font-weight:600;margin:18px 0 4px}
 ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:var(--muted)}
@@ -311,15 +311,29 @@ ul.plain{margin:6px 0;padding-left:20px;font-size:13.5px;line-height:1.8;color:v
       <div class="pick" id="eliteList"></div>
       <div class="pickCount" id="eliteCount"></div>
       <h3>更新前置（可选，机场失效时用）</h3>
-      <p class="note">上传新机场订阅 YAML，勾选新前置节点，导出时替换旧前置；不勾则沿用原前置。</p>
-      <label class="file" for="eliteSubFile">选择订阅 YAML 文件</label>
-      <input type="file" id="eliteSubFile" accept=".yaml,.yml,text/yaml,text/plain">
-      <div style="height:10px"></div>
-      <textarea id="eliteSubText"></textarea>
-      <div style="height:10px"></div>
-      <div class="row">
-        <button type="button" id="eliteSubPaste" class="ghost">粘贴</button>
-        <button type="button" id="eliteSubParse" class="ghost">解析</button>
+      <p class="note">勾选新前置节点，导出时替换旧前置；不勾则沿用原前置。</p>
+      <div class="tabs">
+        <button type="button" id="eliteTabLink" class="on">粘贴订阅链接</button>
+        <button type="button" id="eliteTabYaml">上传 / 粘贴 YAML</button>
+      </div>
+      <div id="elitePaneLink">
+        <input type="url" id="eliteSubUrl" placeholder="粘贴机场订阅链接" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <div style="height:10px"></div>
+        <div class="row">
+          <button type="button" id="eliteSubPasteUrl" class="ghost">粘贴</button>
+          <button type="button" id="eliteSubFetch">拉取订阅</button>
+        </div>
+      </div>
+      <div id="elitePaneYaml" hidden>
+        <label class="file" for="eliteSubFile">选择订阅 YAML 文件</label>
+        <input type="file" id="eliteSubFile" accept=".yaml,.yml,text/yaml,text/plain">
+        <div style="height:10px"></div>
+        <textarea id="eliteSubText"></textarea>
+        <div style="height:10px"></div>
+        <div class="row">
+          <button type="button" id="eliteSubPaste" class="ghost">粘贴</button>
+          <button type="button" id="eliteSubParse" class="ghost">解析</button>
+        </div>
       </div>
       <div class="status" id="eliteSubStatus"></div>
       <div class="pick" id="eliteFrontList" hidden></div>
@@ -1484,15 +1498,17 @@ on("download", "click", download);
 on("eliteFile", "change", onEliteFiles);
 on("eliteDownload", "click", downloadElite);
 on("eliteSubFile", "change", async e => { const f = e.target.files[0]; if (f) loadEliteSub(await readFile(f)); });
-on("eliteSubParse", "click", async () => {
-  const text = $("eliteSubText").value.trim();
-  if (/^https?:\/\//i.test(text)){
-    let url = text;
-    if (!/[?&]flag=/.test(url)) url += (url.includes("?") ? "&" : "?") + "flag=meta";
-    try { loadEliteSub(await (await fetch(url)).text()); }
-    catch (e){ setStatus("eliteSubStatus", "订阅链接拉取失败（" + e.message + "），多半是机场不允许跨域，改用上传 YAML 文件。", "err"); }
-  } else loadEliteSub(text);
+on("eliteTabLink", "click", () => { $("eliteTabLink").classList.add("on"); $("eliteTabYaml").classList.remove("on"); $("elitePaneLink").hidden = false; $("elitePaneYaml").hidden = true; });
+on("eliteTabYaml", "click", () => { $("eliteTabYaml").classList.add("on"); $("eliteTabLink").classList.remove("on"); $("elitePaneYaml").hidden = false; $("elitePaneLink").hidden = true; });
+on("eliteSubFetch", "click", async () => {
+  let url = $("eliteSubUrl").value.trim();
+  if (!/^https?:\/\//i.test(url)){ setStatus("eliteSubStatus", "先粘贴完整的订阅链接（http/https 开头）。", "err"); return; }
+  if (!/[?&]flag=/.test(url)) url += (url.includes("?") ? "&" : "?") + "flag=meta";
+  try { loadEliteSub(await (await fetch(url)).text()); }
+  catch (e){ setStatus("eliteSubStatus", "订阅链接拉取失败（" + e.message + "），多半是机场不允许跨域，改用右边「上传 / 粘贴 YAML」。", "err"); }
 });
+on("eliteSubParse", "click", () => loadEliteSub($("eliteSubText").value));
+on("eliteSubPasteUrl", "click", () => pasteInto("eliteSubUrl", "eliteSubStatus"));
 async function pasteInto(id, statusId){
   try { $(id).value = await navigator.clipboard.readText(); }
   catch (e){ setStatus(statusId, "读不到剪贴板，长按输入框手动粘贴。", "warn"); }
